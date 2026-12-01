@@ -176,7 +176,10 @@ fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier, vm: Onbo
                 page == 3 -> Page(null, stringResource(R.string.ob_game), stringResource(R.string.ob_game_sub), nextLabel, next, back) {
                     GamePicker(game) { game = it }
                 }
-                else -> PermissionPage(permissions[page - 4], vm.health.notificationPermission, onNext = next, onBack = back)
+                else -> {
+                    val item = permissions[page - 4]
+                    PermissionPage(item, vm.health.notificationPermission, { vm.health.items().any { it.key == item.key && it.ok } }, onNext = next, onBack = back)
+                }
             }
         }
     }
@@ -360,14 +363,26 @@ private fun GamePicker(game: Int, onPick: (Int) -> Unit) {
 
 /** Un permiso que falta: dibujo, para qué sirve, "Permitir" y "Ahora no". */
 @Composable
-private fun PermissionPage(item: HealthItem, runtimePermission: String?, onNext: () -> Unit, onBack: (() -> Unit)?) {
+private fun PermissionPage(
+    item: HealthItem, runtimePermission: String?, isGranted: () -> Boolean, onNext: () -> Unit, onBack: (() -> Unit)?,
+) {
     val context = LocalContext.current
+    // Notificaciones y ahorro de batería son obligatorios (decisión del autor): sin "Ahora no" y solo avanza si se dio.
+    val required = item.key == "notifications" || item.key == "battery"
+    var asked by remember(item.key) { mutableStateOf(false) }
     var opened by remember(item.key) { mutableStateOf(false) }
     var away by remember(item.key) { mutableStateOf(false) }
-    val askRuntime = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onNext() }
-    // Al volver de la pantalla de Android donde se da el permiso, pasa al siguiente.
+    val afterAsking = { if (isGranted() || !required) onNext() }
+    val askRuntime = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        asked = true
+        afterAsking()
+    }
+    // Al volver de la pantalla de Android donde se da el permiso, revisa si ya se dio.
     androidx.lifecycle.compose.LifecycleResumeEffect(item.key) {
-        if (away) onNext()
+        if (away) {
+            away = false
+            afterAsking()
+        }
         onPauseOrDispose { if (opened) away = true }
     }
     val art = when (item.key) {
@@ -380,7 +395,9 @@ private fun PermissionPage(item: HealthItem, runtimePermission: String?, onNext:
         art, item.title, item.problem, stringResource(R.string.ob_allow),
         {
             when {
-                item.key == "notifications" && runtimePermission != null -> askRuntime.launch(runtimePermission)
+                isGranted() -> onNext()
+                // Si ya lo negó una vez, Android no vuelve a preguntar: se abren sus ajustes.
+                item.key == "notifications" && runtimePermission != null && !asked -> askRuntime.launch(runtimePermission)
                 item.fix != null -> {
                     context.startActivity(item.fix)
                     opened = true
@@ -389,7 +406,7 @@ private fun PermissionPage(item: HealthItem, runtimePermission: String?, onNext:
             }
         },
         onBack,
-        secondary = stringResource(R.string.ob_not_now) to onNext,
+        secondary = if (required) null else stringResource(R.string.ob_not_now) to onNext,
     )
 }
 
