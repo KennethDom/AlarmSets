@@ -6,6 +6,7 @@
     <string name="lang_pt" translatable="false">Português</string>
     <string name="lang_fr" translatable="false">Français</string>
     <string name="lang_de" translatable="false">Deutsch</string>
+    <string name="lang_it" translatable="false">Italiano</string>
     <string name="channel_ringing">Alarm ringing</string>
     <string name="channel_status">Status</string>
     <string name="ringing_title">Alarm ringing</string>
@@ -21,15 +22,15 @@
     <string name="status_next_alarm">Next alarm according to Android: %1$s</string>
     <string name="status_no_alarm">No alarms scheduled</string>
     <string name="health_exact">Exact alarms</string>
-    <string name="health_exact_problem">Without this permission alarms don\'t ring at the exact time.</string>
+    <string name="health_exact_problem">Without this permission alarms don\'t ring at the exact time</string>
     <string name="health_notifications">Notifications</string>
-    <string name="health_notifications_problem">Without notifications, the alarm screen and the missed-alarm notice don\'t appear.</string>
+    <string name="health_notifications_problem">Without notifications, the alarm screen and the missed-alarm notice don\'t appear</string>
     <string name="health_fullscreen">Full screen</string>
-    <string name="health_fullscreen_problem">Without this permission the alarm doesn\'t appear over the lock screen.</string>
+    <string name="health_fullscreen_problem">Without this permission the alarm doesn\'t appear over the lock screen</string>
     <string name="health_battery">Battery saver</string>
-    <string name="health_battery_problem">Battery saver can close the app and make an alarm not ring.</string>
+    <string name="health_battery_problem">Battery saver can close the app and make an alarm not ring</string>
     <string name="health_volume">Alarm volume</string>
-    <string name="health_volume_problem">Alarm volume is very low (20% or less).</string>
+    <string name="health_volume_problem">Alarm volume is very low (20% or less)</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="back">Back</string>
@@ -87,7 +88,7 @@
     <string name="next_today">Next: today at %1$s</string>
     <string name="next_tomorrow">Next: tomorrow at %1$s</string>
     <string name="next_on_day">Next: %1$s at %2$s</string>
-    <string name="home_empty">You don\'t have any alarms yet. Tap \"Add\" to create a group or an alarm.</string>
+    <string name="home_empty">You don\'t have any alarms yet. Tap \"Add\" to create a group or an alarm</string>
     <string name="dont_warn_volume">Don\'t warn about volume again</string>
     <string name="conflicts_title">Alarms at the same time</string>
     <string name="conflicts_text">These alarms from other groups ring at the same time on at least one of the same days:</string>
@@ -111,7 +112,7 @@
     <string name="label">Label</string>
     <string name="no_label">No label</string>
     <string name="group">Group</string>
-    <string name="cap_reached">You reached the maximum of 200 alarms. Delete some to create more.</string>
+    <string name="cap_reached">You reached the maximum of 200 alarms. Delete some to create more</string>
     <string name="options">Options</string>
     <string name="options_for_all">Options for all</string>
     <string name="pick_time">Pick a time</string>
@@ -125,7 +126,7 @@
     <string name="from">From</string>
     <string name="to">To</string>
     <string name="every">Every</string>
-    <string name="range_too_many">Maximum %1$d alarms: widen the interval or shorten the range.</string>
+    <string name="range_too_many">Maximum %1$d alarms: widen the interval or shorten the range</string>
     <string name="create_group">Create group</string>
     <string name="theme">Theme</string>
     <string name="theme_system">System</string>
@@ -136,26 +137,22 @@
     <string name="alarms">Alarms</string>
     <string name="all_good">All good</string>
     <string name="ob_welcome">Wake up your way</string>
-    <string name="ob_welcome_sub">Alarms in groups and a game to turn them off.</string>
+    <string name="ob_welcome_sub">Alarms in groups and a game to turn them off</string>
     <string name="ob_start">Get started</string>
     <string name="ob_language">Which language?</string>
     <string name="ob_use">What will you use it for?</string>
-    <string name="ob_use_sub">We\'ll create your groups. You can change them later.</string>
+    <string name="ob_use_sub">We\'ll create your groups. You can change them later</string>
     <string name="ob_school">School</string>
     <string name="ob_work">Work</string>
     <string name="ob_both">Both</string>
     <string name="ob_skip">Skip</string>
     <string name="ob_next">Next</string>
     <string name="ob_game">How do you want to turn it off?</string>
-    <string name="ob_game_sub">Try it here. You can change it for each alarm.</string>
+    <string name="ob_game_sub">Try it here. You can change it for each alarm</string>
     <string name="ob_allow">Allow</string>
     <string name="ob_not_now">Not now</string>
-    <string name="ob_done">All set</string>
-    <string name="ob_done_sub">Your group is ready. Add its times.</string>
-    <string name="ob_done_sub_none">You can now create your alarms.</string>
-    <string name="ob_add_times">Add times</string>
-    <string name="ob_go_home">Go to home</string>
-    <string name="ob_no_times">No times yet</string>
+    <string name="ob_back">Back</string>
+    <string name="ob_finish">Finish</string>
     <string name="about">About</string>
     <string name="version">Version</string>
     <plurals name="alarm_count">
@@ -167,8 +164,8 @@
         <item quantity="other">Create group with %1$d alarms</item>
     </plurals>
     <plurals name="delete_group_text">
-        <item quantity="one">Group %1$s and its %2$d alarm will be deleted.</item>
-        <item quantity="other">Group %1$s and its %2$d alarms will be deleted.</item>
+        <item quantity="one">Group %1$s and its %2$d alarm will be deleted</item>
+        <item quantity="other">Group %1$s and its %2$d alarms will be deleted</item>
     </plurals>
     <plurals name="group_conflicts_snackbar">
         <item quantity="one">%1$d alarm matches %2$s</item>

@@ -13,6 +13,7 @@ val appLanguages = listOf(
     AppLang("pt-BR", "🇧🇷", R.string.lang_pt),
     AppLang("fr", "🇫🇷", R.string.lang_fr),
     AppLang("de", "🇩🇪", R.string.lang_de),
+    AppLang("it", "🇮🇹", R.string.lang_it),
 )
 
 /** El idioma en que se ve la app: el elegido o, si no, el del teléfono (inglés si no es ninguno de estos). */

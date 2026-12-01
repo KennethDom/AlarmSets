@@ -113,10 +113,7 @@ private fun App(start: String) {
         NavHost(nav, startDestination = start) {
             composable(ONBOARDING) {
                 OnboardingScreen(
-                    onDone = { groupId ->
-                        nav.navigate(HOME) { popUpTo(ONBOARDING) { inclusive = true } }
-                        if (groupId != null) nav.navigate("editor?groupId=$groupId")
-                    },
+                    onDone = { nav.navigate(HOME) { popUpTo(ONBOARDING) { inclusive = true } } },
                     modifier = m,
                 )
             }

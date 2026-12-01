@@ -578,7 +578,7 @@ Cada fase termina con la app compilando, las pruebas en verde y un commit. La fa
 
 ##### 6. `app/src/main/res/values/strings.xml` (modificar)
 *   **Tipo:** textos.
-*   **Cambios:** todos los textos de la interfaz, sin nombres de marcas, en 5 idiomas (decisión del autor del 01-12-2026): inglés en `values/` como respaldo, español, portugués de Brasil, francés y alemán. El idioma sigue al del teléfono y se puede cambiar en Ajustes.
+*   **Cambios:** todos los textos de la interfaz, sin nombres de marcas, en 6 idiomas (decisión del autor del 01-12-2026): inglés en `values/` como respaldo, español, portugués de Brasil, francés, alemán e italiano. Sin punto final en las oraciones. El idioma sigue al del teléfono y se puede cambiar en Ajustes.
 *   **Por qué:** dejar la app lista para traducir en el futuro y cumplir la regla de Play.
 
 ##### 7. `app/src/main/res/raw/fallback_alarm.wav` (crear)

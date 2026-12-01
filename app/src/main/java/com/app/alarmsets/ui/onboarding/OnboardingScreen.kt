@@ -4,6 +4,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -94,11 +100,9 @@ class OnboardingViewModel @Inject constructor(
     /** Permisos que faltan, uno por pantalla (el volumen no es un permiso). */
     fun missingPermissions(): List<HealthItem> = health.items().filter { !it.ok && it.key != "volume" }
 
-    /** Crea los grupos vacíos según el uso elegido (tabla de valores por defecto del plan). Devuelve el primero. */
-    suspend fun createGroups(groups: List<Pair<String, String>>): Long? {
+    /** Crea los grupos vacíos según el uso elegido (tabla de valores por defecto del plan). */
+    suspend fun createGroups(groups: List<Pair<String, String>>) =
         groups.forEach { (name, icon) -> repository.createGroup(name, icon, emptyList()) }
-        return repository.groups().firstOrNull { g -> groups.any { it.first == g.name } }?.id
-    }
 
     suspend fun finish(game: String) = settings.finishOnboarding(game)
 }
@@ -110,69 +114,70 @@ private const val USE_NONE = -1
 private val onboardingGames = listOf(GameIds.DESIGN_DEFAULT, GameIds.MATH, GameIds.TICTACTOE, GameIds.BALLOONS, GameIds.HOLD)
 
 /**
- * Primer uso: bienvenida, idioma, uso, juego, un permiso por pantalla y listo.
- * Sale en el idioma del teléfono hasta que se elige otro. [onDone] recibe el grupo creado (o null) para poner sus horas.
+ * Primer uso: bienvenida, idioma, uso, juego y un permiso por pantalla. Sin alarmas: solo crea los grupos vacíos.
+ * Sale en el idioma del teléfono hasta que se elige otro.
  */
 @Composable
-fun OnboardingScreen(onDone: (groupId: Long?) -> Unit, modifier: Modifier = Modifier, vm: OnboardingViewModel = hiltViewModel()) {
+fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier, vm: OnboardingViewModel = hiltViewModel()) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var use by rememberSaveable { mutableIntStateOf(USE_SCHOOL) }
     var game by rememberSaveable { mutableIntStateOf(0) }
-    var createdGroup by rememberSaveable { mutableLongStateOf(0L) } // 0 = todavía no, -1 = sin grupo
-    val permissions = remember { vm.missingPermissions() }
-    val total = 5 + permissions.size
-    val last = total - 1
+    var finishing by remember { mutableStateOf(false) }
+    val language = currentLanguageTag()
+    // Se vuelven a leer al cambiar de idioma para que sus textos también cambien.
+    val permissions = remember(language) { vm.missingPermissions() }
+    val total = 4 + permissions.size
     val scope = rememberCoroutineScope()
     val schoolName = stringResource(R.string.ob_school)
     val workName = stringResource(R.string.ob_work)
 
-    BackHandler(enabled = step in 1 until last) { step-- }
-    LaunchedEffect(step) {
-        // Los grupos se crean una sola vez, al llegar a la última pantalla.
-        if (step == last && createdGroup == 0L) {
+    fun finish() {
+        if (finishing) return
+        finishing = true
+        scope.launch {
             val groups = when (use) {
                 USE_SCHOOL -> listOf(schoolName to "book")
                 USE_WORK -> listOf(workName to "brief")
                 USE_BOTH -> listOf(schoolName to "book", workName to "brief")
                 else -> emptyList()
             }
-            createdGroup = vm.createGroups(groups) ?: -1L
+            vm.createGroups(groups)
+            vm.finish(onboardingGames[game])
+            onDone()
         }
     }
+    val next: () -> Unit = { if (step == total - 1) finish() else step++ }
+    val back: (() -> Unit)? = if (step > 0) ({ step-- }) else null
+    val nextLabel = stringResource(if (step == total - 1) R.string.ob_finish else R.string.ob_next)
+
+    BackHandler(enabled = step > 0) { step-- }
 
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp)) {
         StepDots(step, total)
-        Box(Modifier.weight(1f)) {
-        when {
-            step == 0 -> Page(Art.CLOCK, stringResource(R.string.ob_welcome), stringResource(R.string.ob_welcome_sub), stringResource(R.string.ob_start), { step++ })
-            step == 1 -> Page(null, stringResource(R.string.ob_language), null, stringResource(R.string.ob_next), { step++ }) { LanguageTiles() }
-            step == 2 -> Page(null, stringResource(R.string.ob_use), stringResource(R.string.ob_use_sub), stringResource(R.string.ob_next), { step++ },
-                secondary = stringResource(R.string.ob_skip) to { use = USE_NONE; step++ }) {
-                UseTiles(use) { use = it }
-            }
-            step == 3 -> Page(null, stringResource(R.string.ob_game), stringResource(R.string.ob_game_sub), stringResource(R.string.ob_next), { step++ }) {
-                GamePicker(game) { game = it }
-            }
-            step < last -> PermissionPage(permissions[step - 4], vm.health.notificationPermission, onNext = { step++ })
-            else -> {
-                val group = when (use) {
-                    USE_SCHOOL, USE_BOTH -> schoolName to LineIcons.Book
-                    USE_WORK -> workName to LineIcons.Briefcase
-                    else -> null
+        // Siguiente desliza hacia la izquierda y Anterior hacia la derecha; al cambiar de idioma solo se funde.
+        AnimatedContent(
+            targetState = step to language,
+            transitionSpec = {
+                val dir = targetState.first.compareTo(initialState.first)
+                if (dir == 0) fadeIn(tween(250)) togetherWith fadeOut(tween(250))
+                else (slideInHorizontally(tween(300)) { it * dir } + fadeIn(tween(300))) togetherWith
+                    (slideOutHorizontally(tween(300)) { -it * dir } + fadeOut(tween(300)))
+            },
+            modifier = Modifier.weight(1f),
+            label = "onboarding",
+        ) { (page, _) ->
+            when {
+                page == 0 -> Page(Art.CLOCK, stringResource(R.string.ob_welcome), stringResource(R.string.ob_welcome_sub), stringResource(R.string.ob_start), next, null)
+                page == 1 -> Page(null, stringResource(R.string.ob_language), null, nextLabel, next, back) { LanguageTiles(language) }
+                page == 2 -> Page(null, stringResource(R.string.ob_use), stringResource(R.string.ob_use_sub), nextLabel, next, back,
+                    secondary = stringResource(R.string.ob_skip) to { use = USE_NONE; next() }) {
+                    UseTiles(use) { use = it }
                 }
-                Page(
-                    Art.CHECK, stringResource(R.string.ob_done),
-                    stringResource(if (group == null) R.string.ob_done_sub_none else R.string.ob_done_sub),
-                    stringResource(if (group == null) R.string.ob_go_home else R.string.ob_add_times),
-                    {
-                        scope.launch {
-                            vm.finish(onboardingGames[game])
-                            onDone(createdGroup.takeIf { it > 0 })
-                        }
-                    },
-                ) { if (group != null) GroupPreview(group.first, group.second) }
+                page == 3 -> Page(null, stringResource(R.string.ob_game), stringResource(R.string.ob_game_sub), nextLabel, next, back) {
+                    GamePicker(game) { game = it }
+                }
+                else -> PermissionPage(permissions[page - 4], vm.health.notificationPermission, onNext = next, onBack = back)
             }
-        }
         }
     }
 }
@@ -188,30 +193,44 @@ private fun StepDots(step: Int, total: Int) {
     }
 }
 
-/** Pantalla de un paso: dibujo, título, texto, contenido, botón principal y, si hay, un botón secundario. */
+/** Pantalla de un paso: dibujo, título, texto, contenido y abajo Anterior (solo borde) y el botón principal. */
 @Composable
 private fun Page(
-    art: List<String>?, title: String, subtitle: String?, button: String, onButton: () -> Unit,
+    art: List<String>?, title: String, subtitle: String?, button: String, onButton: () -> Unit, onBack: (() -> Unit)?,
     secondary: Pair<String, () -> Unit>? = null, content: @Composable () -> Unit = {},
 ) {
     val p = LocalPalette.current
     // El contenido se desplaza si no cabe; los botones quedan siempre abajo, como en la maqueta.
     Column(Modifier.fillMaxSize()) {
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-        if (art != null) LineArt(art, Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 18.dp).height(132.dp))
-        Text(title, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 28.sp))
-        if (subtitle != null) Text(subtitle, Modifier.padding(bottom = 16.dp), color = p.sub, fontSize = 14.sp, lineHeight = 20.sp)
-        content()
-        Spacer(Modifier.height(16.dp))
-    }
-    PrimaryButton(button, onButton)
-    if (secondary != null) {
-        Text(
-            secondary.first,
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = secondary.second).heightIn(min = 48.dp).padding(12.dp),
-            color = p.sub, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-    }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            if (art != null) LineArt(art, Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 18.dp).height(132.dp))
+            Text(title, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 28.sp))
+            if (subtitle != null) Text(subtitle, Modifier.padding(bottom = 16.dp), color = p.sub, fontSize = 14.sp, lineHeight = 20.sp)
+            content()
+            Spacer(Modifier.height(16.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onBack != null) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .border(1.5.dp, p.text, RoundedCornerShape(14.dp))
+                        .clickable(role = Role.Button, onClick = onBack)
+                        .heightIn(min = 48.dp)
+                        .padding(13.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(stringResource(R.string.ob_back), color = p.text, style = MaterialTheme.typography.titleMedium, fontSize = 15.sp) }
+            }
+            PrimaryButton(button, onButton, Modifier.weight(1f))
+        }
+        if (secondary != null) {
+            Text(
+                secondary.first,
+                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = secondary.second).heightIn(min = 48.dp).padding(12.dp),
+                color = p.sub, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -234,9 +253,8 @@ private fun Tile(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Mo
 
 /** Banderas en dos columnas; al tocar una, toda la app cambia a ese idioma. */
 @Composable
-private fun LanguageTiles() {
+private fun LanguageTiles(current: String) {
     val activity = LocalActivity.current ?: return
-    val current = currentLanguageTag()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         appLanguages.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -342,7 +360,7 @@ private fun GamePicker(game: Int, onPick: (Int) -> Unit) {
 
 /** Un permiso que falta: dibujo, para qué sirve, "Permitir" y "Ahora no". */
 @Composable
-private fun PermissionPage(item: HealthItem, runtimePermission: String?, onNext: () -> Unit) {
+private fun PermissionPage(item: HealthItem, runtimePermission: String?, onNext: () -> Unit, onBack: (() -> Unit)?) {
     val context = LocalContext.current
     var opened by remember(item.key) { mutableStateOf(false) }
     var away by remember(item.key) { mutableStateOf(false) }
@@ -370,27 +388,9 @@ private fun PermissionPage(item: HealthItem, runtimePermission: String?, onNext:
                 else -> onNext()
             }
         },
+        onBack,
         secondary = stringResource(R.string.ob_not_now) to onNext,
     )
-}
-
-@Composable
-private fun GroupPreview(name: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    val p = LocalPalette.current
-    Row(
-        Modifier.fillMaxWidth().background(p.card, RoundedCornerShape(18.dp)).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(40.dp).background(p.raised, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(20.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.ob_no_times), color = p.sub, fontSize = 12.sp)
-        }
-        Switch(checked = true, onCheckedChange = null)
-    }
 }
 
 /** Dibujos de línea salvia de 120×120 que se trazan solos al aparecer. */
@@ -398,7 +398,6 @@ private object Art {
     private fun circle(cx: Float, cy: Float, r: Float) = LineIcons.circle(cx, cy, r)
     val CLOCK = listOf(circle(60f, 66f, 36f), "M60 46v20l13 8", "M30 36a14 14 0 0 1 18-12M90 36a14 14 0 0 0-18-12M38 98l-8 10M82 98l8 10")
     val BELL = listOf("M36 52a24 24 0 0 1 48 0c0 28 12 36 12 36H24s12-8 12-36", "M52 98a9 9 0 0 0 16 0", circle(86f, 34f, 4f))
-    val CHECK = listOf(circle(60f, 60f, 38f), "m44 61 11 11 22-24")
     val PHONE = listOf("M40 12h40a6 6 0 0 1 6 6v84a6 6 0 0 1-6 6H40a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z", "M54 22h12", "M50 68a10 10 0 0 1 20 0c0 12 5 15 5 15H45s5-3 5-15")
     val BATTERY = listOf("M30 38h52a6 6 0 0 1 6 6v32a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6V44a6 6 0 0 1 6-6z", "M96 52v16", "m60 46-10 15h16l-10 15")
 }
