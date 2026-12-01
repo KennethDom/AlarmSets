@@ -140,8 +140,9 @@ fun OnboardingScreen(onDone: (groupId: Long?) -> Unit, modifier: Modifier = Modi
         }
     }
 
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp)) {
         StepDots(step, total)
+        Box(Modifier.weight(1f)) {
         when {
             step == 0 -> Page(Art.CLOCK, stringResource(R.string.ob_welcome), stringResource(R.string.ob_welcome_sub), stringResource(R.string.ob_start), { step++ })
             step == 1 -> Page(null, stringResource(R.string.ob_language), null, stringResource(R.string.ob_next), { step++ }) { LanguageTiles() }
@@ -172,6 +173,7 @@ fun OnboardingScreen(onDone: (groupId: Long?) -> Unit, modifier: Modifier = Modi
                 ) { if (group != null) GroupPreview(group.first, group.second) }
             }
         }
+        }
     }
 }
 
@@ -193,11 +195,15 @@ private fun Page(
     secondary: Pair<String, () -> Unit>? = null, content: @Composable () -> Unit = {},
 ) {
     val p = LocalPalette.current
-    if (art != null) LineArt(art, Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 18.dp).height(132.dp))
-    Text(title, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 28.sp))
-    if (subtitle != null) Text(subtitle, Modifier.padding(bottom = 16.dp), color = p.sub, fontSize = 14.sp, lineHeight = 20.sp)
-    content()
-    Spacer(Modifier.height(24.dp))
+    // El contenido se desplaza si no cabe; los botones quedan siempre abajo, como en la maqueta.
+    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        if (art != null) LineArt(art, Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 18.dp).height(132.dp))
+        Text(title, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 28.sp))
+        if (subtitle != null) Text(subtitle, Modifier.padding(bottom = 16.dp), color = p.sub, fontSize = 14.sp, lineHeight = 20.sp)
+        content()
+        Spacer(Modifier.height(16.dp))
+    }
     PrimaryButton(button, onButton)
     if (secondary != null) {
         Text(
@@ -205,6 +211,7 @@ private fun Page(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = secondary.second).heightIn(min = 48.dp).padding(12.dp),
             color = p.sub, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
+    }
     }
 }
 
