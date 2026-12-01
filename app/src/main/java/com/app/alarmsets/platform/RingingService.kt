@@ -190,6 +190,8 @@ class RingingService : Service() {
             .setOngoing(true)
             .setContentIntent(ring)
             .setFullScreenIntent(ring, true)
+            // Android 12+ retrasa 10 s la notificación de un servicio en primer plano; la pantalla de alarma no puede esperar.
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
 

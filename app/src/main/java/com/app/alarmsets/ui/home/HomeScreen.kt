@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -125,7 +126,7 @@ fun HomeScreen(
         scope.launch {
             val found = vm.setGroupEnabled(group.id, enabled)
             if (found.isNotEmpty()) {
-                val result = snackbar.showSnackbar(resources.getQuantityString(R.plurals.group_conflicts_snackbar, found.size, found.size, group.name), actionLabel = see)
+                val result = snackbar.showSnackbar(resources.getQuantityString(R.plurals.group_conflicts_snackbar, found.size, found.size, group.name), actionLabel = see, duration = SnackbarDuration.Long)
                 if (result == SnackbarResult.ActionPerformed) conflictList = found
             }
         }
@@ -226,7 +227,8 @@ private fun NextAlarmBanner(next: Long?) {
             stringResource(R.string.next_alarm_none)
         } else {
             val minutes = ((next - now + 59_999) / 60_000).coerceAtLeast(0)
-            stringResource(R.string.next_alarm_in, minutes / 60, minutes % 60)
+            if (minutes < 60) stringResource(R.string.next_alarm_in_min, minutes)
+            else stringResource(R.string.next_alarm_in, minutes / 60, minutes % 60)
         }
         Text(text, Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
     }
