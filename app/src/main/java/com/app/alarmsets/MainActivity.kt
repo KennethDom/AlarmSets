@@ -2,6 +2,7 @@ package com.app.alarmsets
 
 import android.Manifest
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -10,46 +11,73 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.app.alarmsets.data.AlarmRepository
+import com.app.alarmsets.data.SettingsRepository
 import com.app.alarmsets.engine.AlarmReconciler
 import com.app.alarmsets.engine.model.Reason
 import com.app.alarmsets.platform.Actions
-import com.app.alarmsets.ui.editor.AlarmEditorScreen
-import com.app.alarmsets.ui.groupwizard.GroupWizardScreen
+import com.app.alarmsets.platform.AppLanguage
+import com.app.alarmsets.ui.add.AddScreen
+import com.app.alarmsets.ui.add.EditAlarmScreen
+import com.app.alarmsets.ui.common.LineIcons
 import com.app.alarmsets.ui.home.HomeScreen
+import com.app.alarmsets.ui.settings.SettingsScreen
 import com.app.alarmsets.ui.status.StatusScreen
 import com.app.alarmsets.ui.theme.AlarmSetsTheme
+import com.app.alarmsets.ui.theme.LocalPalette
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val HOME = "home"
+private const val ADD = "add"
+private const val SETTINGS = "settings"
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var reconciler: AlarmReconciler
     @Inject lateinit var repository: AlarmRepository
+    @Inject lateinit var settings: SettingsRepository
 
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
-    @OptIn(ExperimentalMaterial3Api::class)
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -60,41 +88,8 @@ class MainActivity : ComponentActivity() {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent {
-            AlarmSetsTheme {
-                val nav = rememberNavController()
-                NavHost(nav, startDestination = "home") {
-                    composable("home") {
-                        HomeScreen(
-                            onNewAlarm = { groupId -> nav.navigate("editor?groupId=${groupId ?: -1}") },
-                            onEditAlarm = { id -> nav.navigate("editor?alarmId=$id") },
-                            onNewGroup = { nav.navigate("wizard") },
-                            onStatus = { nav.navigate("status") },
-                        )
-                    }
-                    composable(
-                        "editor?alarmId={alarmId}&groupId={groupId}",
-                        arguments = listOf(
-                            navArgument("alarmId") { type = NavType.LongType; defaultValue = -1L },
-                            navArgument("groupId") { type = NavType.LongType; defaultValue = -1L },
-                        ),
-                    ) { AlarmEditorScreen(onDone = { nav.popBackStack() }) }
-                    composable("wizard") { GroupWizardScreen(onDone = { nav.popBackStack() }) }
-                    composable("status") {
-                        Scaffold(
-                            topBar = {
-                                TopAppBar(
-                                    title = { Text(stringResource(R.string.status_title)) },
-                                    navigationIcon = {
-                                        IconButton(onClick = { nav.popBackStack() }) {
-                                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                                        }
-                                    },
-                                )
-                            },
-                        ) { padding -> StatusScreen(Modifier.padding(padding)) }
-                    }
-                }
-            }
+            val theme by settings.theme.collectAsStateWithLifecycle(initialValue = null)
+            AlarmSetsTheme(theme ?: return@setContent) { App() }
         }
     }
 
@@ -107,5 +102,80 @@ class MainActivity : ComponentActivity() {
                 startActivity(Intent().setComponent(ComponentName(this@MainActivity, Actions.RING_ACTIVITY)))
             }
         }
+    }
+}
+
+@Composable
+private fun App() {
+    val nav = rememberNavController()
+    val route = nav.currentBackStackEntryAsState().value?.destination?.route
+    Scaffold(
+        containerColor = LocalPalette.current.bg,
+        bottomBar = { if (route in listOf(HOME, ADD, SETTINGS)) BottomBar(route!!) { nav.goTab(it) } },
+    ) { padding ->
+        val m = Modifier.padding(padding)
+        NavHost(nav, startDestination = HOME) {
+            composable(HOME) {
+                HomeScreen(
+                    onNewAlarm = { groupId -> nav.navigate("editor?groupId=${groupId ?: -1}") },
+                    onEditAlarm = { id -> nav.navigate("editor?alarmId=$id") },
+                    onStatus = { nav.navigate("status") },
+                    modifier = m,
+                )
+            }
+            composable(ADD) { AddScreen(onDone = { nav.goTab(HOME) }, modifier = m) }
+            composable(SETTINGS) { SettingsScreen(onStatus = { nav.navigate("status") }, modifier = m) }
+            composable(
+                "editor?alarmId={alarmId}&groupId={groupId}",
+                arguments = listOf(
+                    navArgument("alarmId") { type = NavType.LongType; defaultValue = -1L },
+                    navArgument("groupId") { type = NavType.LongType; defaultValue = -1L },
+                ),
+            ) { EditAlarmScreen(onDone = { nav.popBackStack() }, modifier = m) }
+            composable("status") { StatusScreen(onBack = { nav.popBackStack() }, modifier = m) }
+        }
+    }
+}
+
+private fun NavHostController.goTab(route: String) = navigate(route) {
+    popUpTo(HOME) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+/** Barra de abajo: Inicio, Agregar (círculo salvia que sobresale) y Ajustes. */
+@Composable
+private fun BottomBar(selected: String, onSelect: (String) -> Unit) {
+    val p = LocalPalette.current
+    Box(Modifier.fillMaxWidth()) {
+        Column(Modifier.matchParentSize().padding(top = 24.dp).background(p.card)) { HorizontalDivider(color = p.divider) }
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
+            NavItem(LineIcons.Home, stringResource(R.string.tab_home), selected == HOME) { onSelect(HOME) }
+            NavItem(LineIcons.Plus, stringResource(R.string.tab_add), selected == ADD, big = true) { onSelect(ADD) }
+            NavItem(LineIcons.Gear, stringResource(R.string.tab_settings), selected == SETTINGS) { onSelect(SETTINGS) }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.NavItem(icon: ImageVector, label: String, selected: Boolean, big: Boolean = false, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Column(
+        Modifier.weight(1f).selectable(selected, role = Role.Tab, onClick = onClick).padding(top = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (big) {
+            // Anillo del color de la barra alrededor del círculo, como en la maqueta.
+            Box(Modifier.size(66.dp).background(p.card, CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(54.dp).background(p.accent, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(icon, null, Modifier.size(24.dp), tint = p.onAccent)
+                }
+            }
+        } else {
+            Box(Modifier.size(38.dp).background(if (selected) p.accent else p.card, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(22.dp), tint = if (selected) p.onAccent else p.muted)
+            }
+        }
+        Text(label, Modifier.padding(top = 2.dp), color = if (selected) p.accent else p.muted, fontSize = 12.sp)
     }
 }

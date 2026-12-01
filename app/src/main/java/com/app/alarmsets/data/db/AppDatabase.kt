@@ -1,5 +1,6 @@
 package com.app.alarmsets.data.db
 
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Insert
@@ -11,7 +12,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Database(
     entities = [GroupEntity::class, AlarmEntity::class, RingSessionEntity::class, ScheduledIdEntity::class, EventLogEntity::class],
-    version = 1,
+    version = 2,
+    // 2: ícono del grupo.
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun groups(): GroupDao
@@ -39,7 +42,6 @@ interface GroupDao {
 interface AlarmDao {
     @Query("SELECT * FROM alarms") suspend fun all(): List<AlarmEntity>
     @Query("SELECT * FROM alarms WHERE id = :id") suspend fun get(id: Long): AlarmEntity?
-    @Query("SELECT * FROM alarms WHERE label = :label LIMIT 1") suspend fun findByLabel(label: String): AlarmEntity?
     @Query("SELECT COUNT(*) FROM alarms") suspend fun count(): Int
     @Upsert suspend fun upsert(alarm: AlarmEntity): Long
     @Query("UPDATE alarms SET enabled = :enabled WHERE id = :id") suspend fun setEnabled(id: Long, enabled: Boolean)

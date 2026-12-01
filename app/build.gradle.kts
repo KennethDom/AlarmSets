@@ -38,6 +38,12 @@ android {
     buildFeatures {
         compose = true
     }
+    // El idioma se elige dentro de la app: Play no debe quitar del paquete los idiomas que no son los del teléfono.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 room {

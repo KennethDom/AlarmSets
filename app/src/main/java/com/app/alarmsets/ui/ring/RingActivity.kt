@@ -1,39 +1,63 @@
 package com.app.alarmsets.ui.ring
 
+import android.content.Context
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.app.alarmsets.R
 import com.app.alarmsets.data.AlarmRepository
+import com.app.alarmsets.data.SettingsRepository
+import com.app.alarmsets.data.ThemeMode
 import com.app.alarmsets.engine.AlarmReconciler
 import com.app.alarmsets.engine.RingSessionController
 import com.app.alarmsets.engine.Timeouts
@@ -43,12 +67,15 @@ import com.app.alarmsets.engine.model.Reason
 import com.app.alarmsets.engine.model.RingSession
 import com.app.alarmsets.engine.model.RingState
 import com.app.alarmsets.games.GameRegistry
+import com.app.alarmsets.platform.AppLanguage
 import com.app.alarmsets.platform.showOverLockScreen
+import com.app.alarmsets.ui.common.is24Hour
+import com.app.alarmsets.ui.common.timeParts
 import com.app.alarmsets.ui.theme.AlarmSetsTheme
+import com.app.alarmsets.ui.theme.LocalPalette
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -62,7 +89,8 @@ private const val BASE_DESIGN_GESTURE = "gesture_slide"
 sealed interface RingUi {
     data object Loading : RingUi
     data object Done : RingUi
-    data class Active(val session: RingSession, val alarm: Alarm) : RingUi
+    /** [title] = la etiqueta de la alarma o, si no tiene, el nombre de su grupo. */
+    data class Active(val session: RingSession, val alarm: Alarm, val title: String) : RingUi
 }
 
 @HiltViewModel
@@ -74,7 +102,11 @@ class RingViewModel @Inject constructor(
     private val appScope: CoroutineScope, // las acciones terminan aunque la pantalla se cierre
 ) : ViewModel() {
     val ui = repository.activeRinging
-        .map { it?.let { (s, a) -> RingUi.Active(s, a) } ?: RingUi.Done }
+        .map { pair ->
+            pair?.let { (s, a) ->
+                RingUi.Active(s, a, a.label.ifEmpty { a.groupId?.let { repository.group(it)?.name }.orEmpty() })
+            } ?: RingUi.Done
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, RingUi.Loading)
 
     fun solved(id: Long) = appScope.launch {
@@ -92,77 +124,116 @@ class RingViewModel @Inject constructor(
 
 @AndroidEntryPoint
 class RingActivity : ComponentActivity() {
+    @Inject lateinit var settings: SettingsRepository
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         showOverLockScreen()
+        enableEdgeToEdge()
         onBackPressedDispatcher.addCallback(this) { } // atrás no apaga la alarma
-        setContent { AlarmSetsTheme { RingScreen(onDone = ::finish) } }
+        setContent {
+            val theme by settings.theme.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+            AlarmSetsTheme(theme) { RingScreen(onDone = ::finish) }
+        }
     }
 }
 
 @Composable
 private fun RingScreen(onDone: () -> Unit, vm: RingViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    Surface(Modifier.fillMaxSize()) {
+    // Surface da el color del texto (sin ella, el texto sin color propio sale negro).
+    Surface(Modifier.fillMaxSize(), color = LocalPalette.current.bg) {
+        Box(Modifier.fillMaxSize().systemBarsPadding()) {
         when (val state = ui) {
             RingUi.Loading -> Unit
             RingUi.Done -> LaunchedEffect(Unit) { onDone() }
-            is RingUi.Active -> Ringing(state.session, state.alarm, vm)
+            is RingUi.Active -> Ringing(state.session, state.alarm, state.title, vm)
+        }
         }
     }
 }
 
 @Composable
-private fun Ringing(session: RingSession, alarm: Alarm, vm: RingViewModel) {
+private fun BoxScope.Ringing(session: RingSession, alarm: Alarm, title: String, vm: RingViewModel) {
     val context = LocalContext.current
+    val p = LocalPalette.current
     val talkBack = remember {
         context.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
     }
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        Text("%02d:%02d".format(alarm.hour, alarm.minute), style = MaterialTheme.typography.displayLarge)
-        if (alarm.label.isNotEmpty()) Text(alarm.label, style = MaterialTheme.typography.titleLarge)
+    // Sin desplazamiento: arrastrar en el juego (deslizar, globos) no debe mover la pantalla.
+    Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(title, Modifier.padding(top = 20.dp), color = p.sub, fontSize = 14.sp)
+        val (time, amPm) = timeParts(alarm.hour, alarm.minute, is24Hour())
+        Text(
+            buildAnnotatedString {
+                append(time)
+                if (amPm != null) withStyle(SpanStyle(fontSize = 22.sp, color = p.sub)) { append(" $amPm") }
+            },
+            Modifier.padding(top = 6.dp, bottom = 10.dp), fontSize = 76.sp, lineHeight = 80.sp, letterSpacing = (-1).sp,
+        )
+        Box(Modifier.size(56.dp, 2.dp).background(p.accent))
 
-        if (session.state == RingState.EMERGENCY_HOLD) {
-            EmergencyHoldScreen(onSolved = { vm.solved(alarm.id) })
-        } else {
-            session.timerEndsAt?.let { Countdown(it, Timeouts.gameMillis(alarm.dismissGameId, session.currentDifficulty)) }
-            // Con TalkBack, el único juego que se puede usar con lector de pantalla es "mantener presionado".
-            val gameId = if (talkBack) GameIds.HOLD else alarm.dismissGameId
-            val game = vm.games.resolve(gameId, BASE_DESIGN_GESTURE)
-            if (game == null) {
-                LaunchedEffect(alarm.id) { vm.gameMissing(alarm.id) }
+        Column(
+            Modifier.fillMaxWidth().padding(top = 26.dp).background(p.card, RoundedCornerShape(18.dp)).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (session.state == RingState.EMERGENCY_HOLD) {
+                EmergencyHoldScreen(onSolved = { vm.solved(alarm.id) })
             } else {
-                // La clave reinicia el juego cuando baja la dificultad.
-                androidx.compose.runtime.key(session.currentDifficulty, session.timeoutCount) {
-                    game.Content(session.currentDifficulty, remember { Random.Default }, { vm.solved(alarm.id) }, {})
+                // Con TalkBack, el único juego que se puede usar con lector de pantalla es "mantener presionado".
+                val gameId = if (talkBack) GameIds.HOLD else alarm.dismissGameId
+                val game = vm.games.resolve(gameId, BASE_DESIGN_GESTURE)
+                if (game == null) {
+                    LaunchedEffect(alarm.id) { vm.gameMissing(alarm.id) }
+                } else {
+                    // La clave reinicia el juego cuando baja la dificultad.
+                    key(session.currentDifficulty, session.timeoutCount) {
+                        game.Content(session.currentDifficulty, remember { Random.Default }, { vm.solved(alarm.id) }, {})
+                    }
                 }
             }
         }
 
+        Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
         if (session.snoozeCount < alarm.snoozeMax) {
-            OutlinedButton(onClick = { vm.snooze(alarm.id) }) {
-                Text(stringResource(R.string.snooze, alarm.snoozeMinutes, alarm.snoozeMax - session.snoozeCount))
-            }
+            Text(
+                stringResource(R.string.snooze, alarm.snoozeMinutes, alarm.snoozeMax - session.snoozeCount),
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, p.outline, RoundedCornerShape(14.dp))
+                    .clickable(role = Role.Button) { vm.snooze(alarm.id) }
+                    .heightIn(min = 48.dp)
+                    .padding(13.dp),
+                color = p.sub, fontSize = 14.sp, textAlign = TextAlign.Center,
+            )
+        }
+    }
+    if (session.state != RingState.EMERGENCY_HOLD) {
+        session.timerEndsAt?.let {
+            Countdown(it, Timeouts.gameMillis(alarm.dismissGameId, session.currentDifficulty), Modifier.align(Alignment.TopStart).padding(16.dp))
         }
     }
 }
 
+/** Anillo pequeño con los segundos en medio; se va vaciando mientras pasa el tiempo para resolver. */
 @Composable
-private fun Countdown(endsAt: Long, totalMs: Long) {
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(endsAt) {
-        while (true) {
-            now = SystemClock.elapsedRealtime()
-            delay(250)
-        }
+private fun Countdown(endsAt: Long, totalMs: Long, modifier: Modifier) {
+    val now by produceState(SystemClock.elapsedRealtime(), endsAt) {
+        while (true) withFrameMillis { value = SystemClock.elapsedRealtime() }
     }
-    val left = ((endsAt - now) / 1000).coerceAtLeast(0)
-    Box(contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(progress = { left * 1000f / totalMs }, Modifier.size(72.dp))
-        Text("$left", style = MaterialTheme.typography.titleLarge)
+    val leftMs = (endsAt - now).coerceAtLeast(0)
+    val seconds = ((leftMs + 999) / 1000).toInt()
+    val p = LocalPalette.current
+    val label = pluralStringResource(R.plurals.seconds_left, seconds, seconds)
+    Box(modifier.size(28.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round)
+            drawArc(p.raised, 0f, 360f, false, style = stroke)
+            drawArc(p.accent, -90f, 360f * leftMs / totalMs, false, style = stroke)
+        }
+        Text("$seconds", fontSize = 10.sp, fontWeight = FontWeight.Medium)
     }
 }

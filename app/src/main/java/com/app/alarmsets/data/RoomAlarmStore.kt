@@ -44,7 +44,7 @@ class RoomAlarmStore @Inject constructor(
         db.events().add(EventLogEntity(at = clock.millis(), type = type, alarmId = alarmId, reason = reason, permissions = permissions.describe()))
 }
 
-fun GroupEntity.toModel() = Group(id, name, enabled, createdAt)
+fun GroupEntity.toModel() = Group(id, name, enabled, createdAt, icon)
 
 fun AlarmEntity.toModel() = Alarm(
     id, groupId, hour, minute, days, enabled, label, dismissGameId,

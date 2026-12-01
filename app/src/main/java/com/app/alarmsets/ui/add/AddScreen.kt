@@ -1,0 +1,45 @@
+package com.app.alarmsets.ui.add
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.app.alarmsets.R
+import com.app.alarmsets.ui.common.ScreenTitle
+import com.app.alarmsets.ui.common.Segmented
+import com.app.alarmsets.ui.editor.AlarmEditorViewModel
+import com.app.alarmsets.ui.editor.AlarmForm
+import com.app.alarmsets.ui.groupwizard.GroupForm
+
+/** Pestaña Agregar: una alarma o un grupo de alarmas. */
+@Composable
+fun AddScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+        ScreenTitle(stringResource(if (tab == 0) R.string.new_alarm else R.string.new_group))
+        Segmented(
+            listOf(stringResource(R.string.one_alarm), stringResource(R.string.alarm_group)), tab, { tab = it },
+            Modifier.padding(bottom = 14.dp),
+        )
+        if (tab == 0) AlarmForm(onDone) else GroupForm(onDone)
+    }
+}
+
+/** Editar una alarma, o crear una dentro de un grupo desde su tarjeta. */
+@Composable
+fun EditAlarmScreen(onDone: () -> Unit, modifier: Modifier = Modifier, vm: AlarmEditorViewModel = hiltViewModel()) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+        ScreenTitle(stringResource(if (vm.isNew) R.string.new_alarm else R.string.edit_alarm), onBack = onDone)
+        AlarmForm(onDone, vm)
+    }
+}

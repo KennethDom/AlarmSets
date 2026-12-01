@@ -1,5 +1,6 @@
 package com.app.alarmsets.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -11,6 +12,7 @@ data class GroupEntity(
     val name: String,
     val enabled: Boolean,
     val createdAt: Long,
+    @ColumnInfo(defaultValue = "bell") val icon: String = "bell",
 )
 
 @Entity(

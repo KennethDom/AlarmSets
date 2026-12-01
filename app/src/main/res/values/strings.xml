@@ -1,125 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AlarmSets</string>
-
-    <!-- Alarma sonando -->
-    <string name="channel_ringing">Alarma sonando</string>
-    <string name="channel_status">Estado</string>
-    <string name="ringing_title">Alarma sonando</string>
-    <string name="ringing_text">Toca para apagarla</string>
-    <string name="hold_for">Mantén presionado %1$d s</string>
-    <string name="emergency_hold">Mantén presionado 3 s</string>
-    <string name="snooze">Posponer %1$d min (quedan %2$d)</string>
-    <string name="missed_title">Tu alarma de las %1$s no sonó</string>
-    <string name="missed_text">Toca para ver cómo evitarlo</string>
-
-    <!-- Pantalla de estado -->
-    <string name="status_title">Estado de las alarmas</string>
-    <string name="fix">Arreglar</string>
-    <string name="status_next_alarm">Próxima alarma según Android: %1$s</string>
-    <string name="status_no_alarm">No hay alarmas programadas</string>
-    <string name="status_test_alarm">Alarma de prueba en 1 min</string>
-    <string name="status_export_log">Exportar registro</string>
-    <string name="health_exact">Alarmas exactas</string>
-    <string name="health_exact_problem">Sin este permiso las alarmas no suenan a la hora exacta.</string>
-    <string name="health_notifications">Notificaciones</string>
-    <string name="health_notifications_problem">Sin notificaciones no aparece la pantalla de la alarma ni el aviso de alarmas que no sonaron.</string>
-    <string name="health_fullscreen">Pantalla completa</string>
-    <string name="health_fullscreen_problem">Sin este permiso la alarma no aparece sobre la pantalla de bloqueo.</string>
-    <string name="health_battery">Ahorro de batería</string>
-    <string name="health_battery_problem">El ahorro de batería puede cerrar la app y hacer que una alarma no suene.</string>
-    <string name="health_volume">Volumen de alarma</string>
-    <string name="health_volume_problem">El volumen de alarma está muy bajo (20 % o menos).</string>
-
-    <!-- Comunes -->
-    <string name="ok">Aceptar</string>
-    <string name="cancel">Cancelar</string>
-    <string name="back">Atrás</string>
-    <string name="save">Guardar</string>
-    <string name="delete">Borrar</string>
-    <string name="see">Ver</string>
-    <string name="create">Crear</string>
-    <string name="day_mon">L</string>
-    <string name="day_tue">M</string>
-    <string name="day_wed">X</string>
-    <string name="day_thu">J</string>
-    <string name="day_fri">V</string>
+    <string name="app_name" translatable="false">AlarmSets</string>
+    <string name="lang_es" translatable="false">Español</string>
+    <string name="lang_en" translatable="false">English</string>
+    <string name="lang_pt" translatable="false">Português</string>
+    <string name="lang_fr" translatable="false">Français</string>
+    <string name="lang_de" translatable="false">Deutsch</string>
+    <string name="channel_ringing">Alarm ringing</string>
+    <string name="channel_status">Status</string>
+    <string name="ringing_title">Alarm ringing</string>
+    <string name="ringing_text">Tap to turn it off</string>
+    <string name="hold_for">Hold for %1$d s</string>
+    <string name="hold_short">Hold</string>
+    <string name="emergency_hold">Hold for 3 s</string>
+    <string name="snooze">Snooze %1$d min (%2$d left)</string>
+    <string name="missed_title">Your %1$s alarm didn\'t ring</string>
+    <string name="missed_text">Tap to see how to prevent it</string>
+    <string name="status_title">Alarm status</string>
+    <string name="fix">Fix</string>
+    <string name="status_next_alarm">Next alarm according to Android: %1$s</string>
+    <string name="status_no_alarm">No alarms scheduled</string>
+    <string name="health_exact">Exact alarms</string>
+    <string name="health_exact_problem">Without this permission alarms don\'t ring at the exact time.</string>
+    <string name="health_notifications">Notifications</string>
+    <string name="health_notifications_problem">Without notifications, the alarm screen and the missed-alarm notice don\'t appear.</string>
+    <string name="health_fullscreen">Full screen</string>
+    <string name="health_fullscreen_problem">Without this permission the alarm doesn\'t appear over the lock screen.</string>
+    <string name="health_battery">Battery saver</string>
+    <string name="health_battery_problem">Battery saver can close the app and make an alarm not ring.</string>
+    <string name="health_volume">Alarm volume</string>
+    <string name="health_volume_problem">Alarm volume is very low (20% or less).</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="see">View</string>
+    <string name="day_mon">M</string>
+    <string name="day_tue">T</string>
+    <string name="day_wed">W</string>
+    <string name="day_thu">T</string>
+    <string name="day_fri">F</string>
     <string name="day_sat">S</string>
-    <string name="day_sun">D</string>
-    <string name="day_mon_long">Lun</string>
-    <string name="day_tue_long">Mar</string>
-    <string name="day_wed_long">Mié</string>
-    <string name="day_thu_long">Jue</string>
-    <string name="day_fri_long">Vie</string>
-    <string name="day_sat_long">Sáb</string>
-    <string name="day_sun_long">Dom</string>
-    <string name="days_once">Una sola vez</string>
-    <string name="days_every">Todos los días</string>
-    <string name="days_weekdays">Lunes a viernes</string>
-    <string name="days_weekend">Fin de semana</string>
-    <string name="game_design">Gesto del diseño</string>
-    <string name="game_hold">Mantener presionado</string>
-    <string name="slide_to_dismiss">Desliza para apagar</string>
-
-    <!-- Pantalla principal -->
-    <string name="new_item">Nuevo</string>
-    <string name="new_group">Nuevo grupo</string>
-    <string name="new_ungrouped_alarm">Alarma sin grupo</string>
-    <string name="no_group">Sin grupo</string>
-    <string name="add_alarm">Agregar alarma</string>
-    <string name="add_alarm_to">Agregar alarma a %1$s</string>
-    <string name="delete_group">Borrar grupo</string>
-    <string name="group_off">No sonará: grupo apagado</string>
-    <string name="next_alarm_in">Próxima alarma: en %1$d h %2$d min</string>
-    <string name="next_alarm_in_min">Próxima alarma: en %1$d min</string>
-    <string name="next_alarm_none">No hay alarmas programadas</string>
-    <string name="home_empty">Todavía no tienes alarmas. Toca \"Nuevo\" para crear un grupo o una alarma.</string>
-    <string name="dont_warn_volume">No volver a avisar del volumen</string>
-    <plurals name="group_conflicts_snackbar">
-        <item quantity="one">%1$d alarma coincide con %2$s</item>
-        <item quantity="other">%1$d alarmas coinciden con %2$s</item>
-    </plurals>
-    <string name="conflicts_title">Alarmas a la misma hora</string>
-    <string name="conflicts_text">Estas alarmas de otros grupos suenan a la misma hora y en algún mismo día:</string>
-    <string name="continue_anyway">Continuar</string>
-    <string name="delete_group_title">¿Seguro?</string>
-    <plurals name="delete_group_text">
-        <item quantity="one">Se borrarán el grupo %1$s y su %2$d alarma.</item>
-        <item quantity="other">Se borrarán el grupo %1$s y sus %2$d alarmas.</item>
-    </plurals>
-    <plurals name="alarm_count">
-        <item quantity="one">%1$d alarma</item>
-        <item quantity="other">%1$d alarmas</item>
-    </plurals>
-
-    <!-- Editor -->
-    <string name="new_alarm">Nueva alarma</string>
-    <string name="edit_alarm">Editar alarma</string>
-    <string name="more_options">Más opciones</string>
-    <string name="fewer_options">Menos opciones</string>
-    <string name="delete_alarm">Borrar alarma</string>
-    <string name="game">Juego para apagarla</string>
-    <string name="difficulty">Dificultad</string>
-    <string name="difficulty_easy">Fácil</string>
+    <string name="day_sun">S</string>
+    <string name="day_mon_long">Mon</string>
+    <string name="day_tue_long">Tue</string>
+    <string name="day_wed_long">Wed</string>
+    <string name="day_thu_long">Thu</string>
+    <string name="day_fri_long">Fri</string>
+    <string name="day_sat_long">Sat</string>
+    <string name="day_sun_long">Sun</string>
+    <string name="days_once">Once</string>
+    <string name="days_every">Every day</string>
+    <string name="days_weekdays">Mon to Fri</string>
+    <string name="days_weekend">Sat and Sun</string>
+    <string name="days_various">Various days</string>
+    <string name="days">Days</string>
+    <string name="game_slide">Slide</string>
+    <string name="game_hold">Press and hold</string>
+    <string name="game_math">Math</string>
+    <string name="game_tictactoe">Tic-tac-toe</string>
+    <string name="game_balloons">Balloons</string>
+    <string name="slide_to_dismiss">Slide to turn off</string>
+    <string name="slide_hint">Drag the circle all the way</string>
+    <string name="math_step">Problem %1$d of %2$d</string>
+    <string name="try_again">try again</string>
+    <string name="key_delete">Delete</string>
+    <string name="key_check">Check</string>
+    <string name="ttt_you_are_o">You play as O</string>
+    <string name="ttt_your_turn">Your turn</string>
+    <string name="ttt_draw">Draw · new game</string>
+    <string name="ttt_cell">Square %1$d</string>
+    <string name="balloons_progress">Pop %1$d balloons · %2$d of %3$d</string>
+    <string name="balloon_n">Balloon %1$d</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_add">Add</string>
+    <string name="tab_settings">Settings</string>
+    <string name="settings">Settings</string>
+    <string name="new_group">New group</string>
+    <string name="no_group">No group</string>
+    <string name="add_alarm">Add alarm</string>
+    <string name="delete_group">Delete group</string>
+    <string name="group_off">Won\'t ring: group is off</string>
+    <string name="group_status_off">Off</string>
+    <string name="group_status_none">No active alarms</string>
+    <string name="next_today">Next: today at %1$s</string>
+    <string name="next_tomorrow">Next: tomorrow at %1$s</string>
+    <string name="next_on_day">Next: %1$s at %2$s</string>
+    <string name="home_empty">You don\'t have any alarms yet. Tap \"Add\" to create a group or an alarm.</string>
+    <string name="dont_warn_volume">Don\'t warn about volume again</string>
+    <string name="conflicts_title">Alarms at the same time</string>
+    <string name="conflicts_text">These alarms from other groups ring at the same time on at least one of the same days:</string>
+    <string name="continue_anyway">Continue</string>
+    <string name="delete_group_title">Are you sure?</string>
+    <string name="new_alarm">New alarm</string>
+    <string name="edit_alarm">Edit alarm</string>
+    <string name="delete_alarm">Delete alarm</string>
+    <string name="dismiss_with">To turn off</string>
+    <string name="difficulty">Difficulty</string>
+    <string name="difficulty_easy">Easy</string>
     <string name="difficulty_normal">Normal</string>
-    <string name="difficulty_hard">Difícil</string>
-    <string name="snooze_minutes">Posponer</string>
-    <string name="snooze_times">Veces que se puede posponer</string>
-    <string name="tone">Tono: %1$s</string>
-    <string name="tone_default">el de alarma del teléfono</string>
-    <string name="vibrate">Vibrar</string>
-    <string name="label">Etiqueta</string>
-    <string name="group">Grupo</string>
-    <string name="cap_reached">Llegaste al máximo de 200 alarmas. Borra algunas para crear más.</string>
-
-    <!-- Asistente de grupo -->
-    <string name="group_name">Nombre del grupo</string>
-    <string name="create_range">Crear alarmas con un rango</string>
-    <string name="from">De</string>
-    <string name="to">A</string>
-    <string name="every">Cada</string>
-    <string name="range_too_many">Máximo %1$d alarmas: amplía el intervalo o acorta el rango.</string>
-    <plurals name="range_will_create">
-        <item quantity="one">Se creará %1$d alarma</item>
-        <item quantity="other">Se crearán %1$d alarmas</item>
+    <string name="difficulty_hard">Hard</string>
+    <string name="snooze_minutes">Snooze</string>
+    <string name="snooze_for">Minutes</string>
+    <string name="snooze_times">Times it can be snoozed</string>
+    <string name="snooze_summary">%1$d min · %2$d times</string>
+    <string name="tone_label">Tone</string>
+    <string name="tone_default">Phone\'s alarm tone</string>
+    <string name="vibrate">Vibrate</string>
+    <string name="label">Label</string>
+    <string name="no_label">No label</string>
+    <string name="group">Group</string>
+    <string name="cap_reached">You reached the maximum of 200 alarms. Delete some to create more.</string>
+    <string name="options">Options</string>
+    <string name="options_for_all">Options for all</string>
+    <string name="pick_time">Pick a time</string>
+    <string name="one_alarm">One alarm</string>
+    <string name="alarm_group">Group of alarms</string>
+    <string name="group_name">Name</string>
+    <string name="group_name_hint">For example, Work</string>
+    <string name="icon">Icon</string>
+    <string name="icon_n">Icon %1$d</string>
+    <string name="times">Times</string>
+    <string name="from">From</string>
+    <string name="to">To</string>
+    <string name="every">Every</string>
+    <string name="range_too_many">Maximum %1$d alarms: widen the interval or shorten the range.</string>
+    <string name="create_group">Create group</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="language">Language</string>
+    <string name="lang_phone">Phone language</string>
+    <string name="sound">Sound</string>
+    <string name="alarm_tone">Alarm tone</string>
+    <string name="alarms">Alarms</string>
+    <string name="all_good">All good</string>
+    <string name="about">About</string>
+    <string name="version">Version</string>
+    <plurals name="alarm_count">
+        <item quantity="one">%1$d alarm</item>
+        <item quantity="other">%1$d alarms</item>
+    </plurals>
+    <plurals name="create_group_with">
+        <item quantity="one">Create group with %1$d alarm</item>
+        <item quantity="other">Create group with %1$d alarms</item>
+    </plurals>
+    <plurals name="delete_group_text">
+        <item quantity="one">Group %1$s and its %2$d alarm will be deleted.</item>
+        <item quantity="other">Group %1$s and its %2$d alarms will be deleted.</item>
+    </plurals>
+    <plurals name="group_conflicts_snackbar">
+        <item quantity="one">%1$d alarm matches %2$s</item>
+        <item quantity="other">%1$d alarms match %2$s</item>
+    </plurals>
+    <plurals name="seconds_left">
+        <item quantity="one">%1$d second left to solve</item>
+        <item quantity="other">%1$d seconds left to solve</item>
+    </plurals>
+    <plurals name="problem_count">
+        <item quantity="one">%1$d problem</item>
+        <item quantity="other">%1$d problems</item>
     </plurals>
 </resources>

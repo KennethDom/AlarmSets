@@ -43,7 +43,7 @@ Además, quien tiene el sueño pesado apaga la alarma medio dormido sin darse cu
 3. **Máximo 3 toques** para crear una alarma dentro de un grupo, desde la pantalla principal: **"+" en el encabezado del grupo → selector de hora (TimePicker de Material 3: un gesto para la hora y otro para los minutos) → Guardar**. El selector cuenta como un paso. El grupo ya viene elegido y el resto usa los valores por defecto (días copiados, juego, dificultad, posponer y tono).
 4. **Crear de 2 a 50 alarmas de una vez** con el asistente de rango al crear un grupo. El rango es opcional.
 5. **Que se vea qué va a sonar:**
-   - la pantalla principal muestra "Próxima alarma: en X h Y min";
+   - cada tarjeta de grupo de la pantalla principal dice su siguiente alarma ("Siguiente: mañana a las 6:30 a. m.") o "Apagado" (decisión del autor del 30-11-2026: sin el banner "Próxima alarma");
    - cada alarma que no sonará porque su grupo está apagado se ve atenuada y con el motivo.
 6. **4 juegos para apagar la alarma** (matemáticas, gato —es decir tres en raya o tic-tac-toe—, mantener presionado y globos), con 3 dificultades, más el gesto del diseño activo, que no tiene dificultad.
 7. **La alarma no se calla porque el usuario no responda.** Al acabarse el tiempo del juego, sube el volumen y baja la dificultad, hasta llegar a una salida de emergencia: mantener presionado 3 s. Las únicas excepciones son un **fallo** de la app (unos segundos de silencio) y un **cierre forzado** (ver "Riesgos y mitigaciones").
@@ -287,7 +287,7 @@ Todos los juegos cumplen la misma interfaz: `id`, las dificultades que soporta y
 
 - **Matemáticas:** "2 o 3 operaciones seguidas" significa 2 o 3 problemas separados, uno tras otro, no una sola expresión encadenada. Resultado nunca negativo, sin +0 ni −0, respuesta con teclado numérico. Si la respuesta está mal, se borra y se intenta de nuevo la misma operación.
 - **Gato:**
-  - El usuario juega primero, con X.
+  - El usuario juega primero, con O; la IA juega con X (decisión del autor del 01-12-2026).
   - **"Bloquear"** significa que, si el usuario tiene dos en línea con la tercera casilla libre, la IA juega en esa casilla. Cuando no bloquea (por el porcentaje), o no hay nada que bloquear, juega en una casilla libre al azar.
   - **La IA nunca completa su propia línea**, así que el usuario nunca pierde.
   - Si hay empate, empieza otra partida. **Después de 2 empates seguidos, la siguiente partida baja un nivel de dificultad** (difícil → normal → fácil).
@@ -339,7 +339,7 @@ Todo lo que depende de la versión de Android vive en **un solo lugar** (`platfo
 **Pantalla de estado (chequeo de salud):**
 - cada permiso en verde o rojo, y el volumen de alarma bajo (≤ 20 %) como advertencia;
 - la próxima alarma según Android (`getNextAlarmClock()`), comparada con la base de datos **solo si esa alarma es de AlarmSets** (se revisa el paquete de su `showIntent`, porque Android devuelve la próxima alarma de cualquier app); los vigilantes se ignoran;
-- los botones "Alarma de prueba en 1 min" y "Exportar registro".
+- sin "Alarma de prueba" ni "Exportar registro": el autor los quitó de la app (30-11-2026); el registro de eventos sigue siendo interno.
 
 Los permisos que faltan y el volumen bajo también aparecen en el aviso de la pantalla principal. El aviso de volumen tiene la opción "No volver a avisar".
 
@@ -578,7 +578,7 @@ Cada fase termina con la app compilando, las pruebas en verde y un commit. La fa
 
 ##### 6. `app/src/main/res/values/strings.xml` (modificar)
 *   **Tipo:** textos.
-*   **Cambios:** todos los textos de la interfaz en español, sin nombres de marcas.
+*   **Cambios:** todos los textos de la interfaz, sin nombres de marcas, en 5 idiomas (decisión del autor del 01-12-2026): inglés en `values/` como respaldo, español, portugués de Brasil, francés y alemán. El idioma sigue al del teléfono y se puede cambiar en Ajustes.
 *   **Por qué:** dejar la app lista para traducir en el futuro y cumplir la regla de Play.
 
 ##### 7. `app/src/main/res/raw/fallback_alarm.wav` (crear)
@@ -929,7 +929,6 @@ Cada fase termina con la app compilando, las pruebas en verde y un commit. La fa
     *   Permisos en verde o rojo, con un botón para arreglar cada uno, y la advertencia de volumen bajo (de `HealthCheck`).
     *   La próxima alarma según Android comparada con la base de datos, solo si es de AlarmSets.
     *   La guía de batería, que es adonde lleva la notificación "una alarma no sonó".
-    *   "Alarma de prueba en 1 min" y "Exportar registro".
 *   **Por qué:** poder diagnosticar problemas sin internet.
 
 ##### 49. `ui/settings/SettingsScreen.kt` (crear)

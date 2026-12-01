@@ -12,7 +12,8 @@ App de alarmas para Android (Kotlin, Compose, Hilt, Room). El diseño completo y
 - Nada del camino de la alarma (engine, platform, pantalla que suena, `AlarmSetsApp`) usa almacenamiento normal: solo el protegido del dispositivo (`createDeviceProtectedStorageContext()`).
 - Comprobaciones de versión de Android solo en `platform/`.
 - La pantalla de emergencia (`ui/ring/EmergencyHoldScreen.kt`) no usa diseños ni `games/`.
-- Textos de la interfaz en `res/values/strings.xml`, en español, sin nombres de marcas.
+- Textos de la interfaz en `res/values*/strings.xml`, sin nombres de marcas, en 5 idiomas: inglés en `values/` (es el respaldo), español en `values-es/`, más `values-pt-rBR/`, `values-fr/` y `values-de/`. Todo texto nuevo va en los cinco (lint falla si falta uno).
+- Colores solo de `ui/theme/Color.kt` (paleta Dormitorio de noche, acento salvia) y letra Outfit (`res/font/`).
 
 ## Comandos
 

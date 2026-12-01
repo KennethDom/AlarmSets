@@ -1,28 +1,25 @@
 package com.app.alarmsets.ui.groupwizard
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,11 +29,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import com.app.alarmsets.R
 import com.app.alarmsets.data.AlarmRepository
 import com.app.alarmsets.engine.MAX_RANGE_ALARMS
@@ -46,14 +52,23 @@ import com.app.alarmsets.engine.model.Difficulty
 import com.app.alarmsets.engine.model.GameIds
 import com.app.alarmsets.engine.rangeTimes
 import com.app.alarmsets.games.GameRegistry
-import com.app.alarmsets.ui.common.DayChips
-import com.app.alarmsets.ui.common.TimeField
+import com.app.alarmsets.ui.common.ChoiceDialog
+import com.app.alarmsets.ui.common.DayCircles
+import com.app.alarmsets.ui.common.FieldBox
+import com.app.alarmsets.ui.common.LineIcons
+import com.app.alarmsets.ui.common.OptionRow
+import com.app.alarmsets.ui.common.PrimaryButton
+import com.app.alarmsets.ui.common.SectionLabel
+import com.app.alarmsets.ui.common.TimePickerDialog
 import com.app.alarmsets.ui.common.formatTime
-import com.app.alarmsets.ui.common.gameName
 import com.app.alarmsets.ui.common.is24Hour
-import com.app.alarmsets.ui.editor.Section
-import com.app.alarmsets.ui.editor.difficultyName
+import com.app.alarmsets.ui.editor.ConflictsDialog
+import com.app.alarmsets.ui.editor.GameDialog
+import com.app.alarmsets.ui.editor.SnoozeDialog
+import com.app.alarmsets.ui.editor.gameSummary
+import com.app.alarmsets.ui.theme.LocalPalette
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -63,106 +78,137 @@ class GroupWizardViewModel @Inject constructor(
     games: GameRegistry,
 ) : ViewModel() {
     val gameChoices = games.choices
+    /** Alarma nueva por defecto: de aquí salen el tono y la vibración de Ajustes. */
+    val template = MutableStateFlow<Alarm?>(null)
+
+    init {
+        viewModelScope.launch { template.value = repository.newAlarm(null) }
+    }
 
     suspend fun conflicts(alarms: List<Alarm>) = repository.conflictsFor(alarms)
 
     /** False si se pasaría del tope de alarmas. */
-    suspend fun create(name: String, alarms: List<Alarm>) = repository.createGroup(name, alarms)
+    suspend fun create(name: String, icon: String, alarms: List<Alarm>) = repository.createGroup(name, icon, alarms)
 }
 
 private val intervals = listOf(1, 2, 5, 10, 15, 30)
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Formulario de un grupo con su rango de horas (pestaña Agregar → Grupo de alarmas). */
 @Composable
-fun GroupWizardScreen(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
+fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
     var name by rememberSaveable { mutableStateOf("") }
-    var useRange by rememberSaveable { mutableStateOf(true) }
-    var start by rememberSaveable { mutableStateOf(6 * 60) }
-    var end by rememberSaveable { mutableStateOf(6 * 60 + 30) }
+    var icon by rememberSaveable { mutableStateOf(LineIcons.groupIcons.keys.first()) }
+    var start by rememberSaveable { mutableStateOf(7 * 60) }
+    var end by rememberSaveable { mutableStateOf(7 * 60 + 30) }
     var interval by rememberSaveable { mutableStateOf(5) }
     var days by rememberSaveable { mutableStateOf(Days.WEEKDAYS) }
     var game by rememberSaveable { mutableStateOf(GameIds.DESIGN_DEFAULT) }
     var difficulty by rememberSaveable { mutableStateOf(Difficulty.NORMAL) }
+    var snoozeMinutes by rememberSaveable { mutableStateOf(5) }
+    var snoozeMax by rememberSaveable { mutableStateOf(3) }
+    var dialog by remember { mutableStateOf<String?>(null) }
     var conflicts by remember { mutableStateOf<List<Alarm>?>(null) }
     var capReached by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val is24 = is24Hour()
+    val p = LocalPalette.current
+    val template by vm.template.collectAsStateWithLifecycle()
 
-    val times = if (useRange) rangeTimes(start, end, interval) else emptyList()
+    val times = rangeTimes(start, end, interval)
     val tooMany = times.size > MAX_RANGE_ALARMS
-    val alarms = times.map {
-        Alarm(0, null, it / 60, it % 60, days, true, "", game, difficulty, 5, 3, null, true)
-    }
+    val alarms = template?.let { t ->
+        times.map { t.copy(hour = it / 60, minute = it % 60, days = days, dismissGameId = game, difficulty = difficulty, snoozeMinutes = snoozeMinutes, snoozeMax = snoozeMax) }
+    }.orEmpty()
 
-    fun finish() = scope.launch { if (vm.create(name.trim(), alarms)) onDone() else capReached = true }
+    fun finish() = scope.launch {
+        if (vm.create(name.trim(), icon, alarms)) {
+            name = ""
+            onDone()
+        } else capReached = true
+    }
     fun tryCreate() = scope.launch {
         val found = vm.conflicts(alarms)
         if (found.isEmpty()) finish() else conflicts = found
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.new_group)) },
-                navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
-            )
+    SectionLabel(stringResource(R.string.group_name), top = true)
+    BasicTextField(
+        name, { name = it.take(30) }, singleLine = true,
+        textStyle = TextStyle(color = p.text, fontSize = 14.sp, fontFamily = MaterialTheme.typography.bodyMedium.fontFamily),
+        cursorBrush = SolidColor(p.accent),
+        modifier = Modifier.fillMaxWidth(),
+        decorationBox = { inner ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.raised).heightIn(min = 48.dp).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (name.isEmpty()) Text(stringResource(R.string.group_name_hint), color = p.muted, fontSize = 14.sp)
+                inner()
+            }
         },
-    ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            OutlinedTextField(
-                value = name, onValueChange = { name = it.take(30) },
-                label = { Text(stringResource(R.string.group_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.create_range), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Switch(checked = useRange, onCheckedChange = { useRange = it })
-            }
-            if (useRange) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TimeField(stringResource(R.string.from), start, { start = it }, Modifier.weight(1f))
-                    TimeField(stringResource(R.string.to), end, { end = it }, Modifier.weight(1f))
-                }
-                Section(stringResource(R.string.every)) {
-                    intervals.forEach { m -> FilterChip(selected = interval == m, onClick = { interval = m }, label = { Text("$m min") }) }
-                }
-                DayChips(days) { days = it }
-                Section(stringResource(R.string.game)) {
-                    vm.gameChoices.forEach { id -> FilterChip(selected = game == id, onClick = { game = id }, label = { Text(gameName(id)) }) }
-                }
-                if (!GameIds.isGesture(game)) {
-                    Section(stringResource(R.string.difficulty)) {
-                        Difficulty.entries.forEach { d ->
-                            FilterChip(selected = difficulty == d, onClick = { difficulty = d }, label = { Text(difficultyName(d)) })
-                        }
-                    }
-                }
+    )
+
+    SectionLabel(stringResource(R.string.icon))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LineIcons.groupIcons.entries.forEachIndexed { i, (key, vector) ->
+            val on = key == icon
+            val label = stringResource(R.string.icon_n, i + 1)
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (on) p.accent else p.raised)
+                    .selectable(on, role = Role.RadioButton) { icon = key }
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center,
+            ) { Icon(vector, null, tint = if (on) p.onAccent else p.text) }
+        }
+    }
+
+    SectionLabel(stringResource(R.string.times))
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldBox(stringResource(R.string.from), formatTime(start / 60, start % 60, is24), { dialog = "from" }, Modifier.weight(1f))
+        FieldBox(stringResource(R.string.to), formatTime(end / 60, end % 60, is24), { dialog = "to" }, Modifier.weight(1f))
+        FieldBox(stringResource(R.string.every), "$interval min", { dialog = "every" }, Modifier.weight(1f))
+    }
+    Spacer(Modifier.height(12.dp))
+    if (tooMany) {
+        Text(stringResource(R.string.range_too_many, MAX_RANGE_ALARMS), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+    } else {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            times.forEach { m ->
                 Text(
-                    if (tooMany) stringResource(R.string.range_too_many, MAX_RANGE_ALARMS)
-                    else pluralStringResource(R.plurals.range_will_create, times.size, times.size),
-                    color = if (tooMany) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMedium,
+                    formatTime(m / 60, m % 60, is24),
+                    Modifier.border(1.dp, p.divider, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
+                    fontSize = 13.sp,
                 )
-                if (!tooMany && times.isNotEmpty()) {
-                    Text(times.joinToString(", ") { formatTime(it / 60, it % 60, is24) }, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            Button(onClick = { tryCreate() }, enabled = name.isNotBlank() && !tooMany, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.create))
             }
         }
     }
 
+    SectionLabel(stringResource(R.string.days))
+    DayCircles(days) { days = it }
+
+    SectionLabel(stringResource(R.string.options_for_all))
+    OptionRow(stringResource(R.string.dismiss_with), gameSummary(game, difficulty), { dialog = "game" })
+    OptionRow(stringResource(R.string.snooze_minutes), stringResource(R.string.snooze_summary, snoozeMinutes, snoozeMax), { dialog = "snooze" })
+
+    Spacer(Modifier.height(18.dp))
+    PrimaryButton(
+        if (tooMany) stringResource(R.string.create_group) else pluralStringResource(R.plurals.create_group_with, times.size, times.size),
+        { tryCreate() },
+        enabled = name.isNotBlank() && !tooMany && template != null,
+    )
+
+    when (dialog) {
+        "from" -> TimePickerDialog(start, { start = it; dialog = null }, { dialog = null })
+        "to" -> TimePickerDialog(end, { end = it; dialog = null }, { dialog = null })
+        "every" -> ChoiceDialog(stringResource(R.string.every), intervals.map { "$it min" }, intervals.indexOf(interval), { interval = intervals[it]; dialog = null }, { dialog = null })
+        "game" -> GameDialog(vm.gameChoices, game, difficulty, { g, d -> game = g; difficulty = d }, { dialog = null })
+        "snooze" -> SnoozeDialog(snoozeMinutes, snoozeMax, { m, n -> snoozeMinutes = m; snoozeMax = n }, { dialog = null })
+    }
     conflicts?.let { list ->
-        AlertDialog(
-            onDismissRequest = { conflicts = null },
-            title = { Text(stringResource(R.string.conflicts_title)) },
-            text = { Text(stringResource(R.string.conflicts_text) + "\n\n" + list.joinToString("\n") { formatTime(it.hour, it.minute, is24) }) },
-            confirmButton = { TextButton(onClick = { conflicts = null; finish() }) { Text(stringResource(R.string.continue_anyway)) } },
-            dismissButton = { TextButton(onClick = { conflicts = null }) { Text(stringResource(R.string.cancel)) } },
-        )
+        ConflictsDialog(list.map { formatTime(it.hour, it.minute, is24) }, { conflicts = null; finish() }, { conflicts = null })
     }
     if (capReached) {
         AlertDialog(

@@ -1,7 +1,6 @@
 package com.app.alarmsets.data
 
 import androidx.room.withTransaction
-import com.app.alarmsets.data.db.AlarmEntity
 import com.app.alarmsets.data.db.AppDatabase
 import com.app.alarmsets.data.db.GroupEntity
 import com.app.alarmsets.engine.AlarmReconciler
@@ -20,10 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -36,6 +32,7 @@ class AlarmRepository @Inject constructor(
     private val db: AppDatabase,
     private val reconciler: AlarmReconciler,
     private val clock: Clock,
+    private val settings: SettingsRepository,
 ) {
     val home: Flow<HomeData> = combine(db.groups().observeAll(), db.alarms().observeAll()) { groups, alarms ->
         val models = alarms.map { it.toModel() }
@@ -53,16 +50,18 @@ class AlarmRepository @Inject constructor(
 
     suspend fun alarm(id: Long) = db.alarms().get(id)?.toModel()
     suspend fun groups() = db.groups().all().map { it.toModel() }
+    suspend fun group(id: Long) = db.groups().get(id)?.toModel()
     suspend fun alarmCount() = db.alarms().count()
 
     /** Valores por defecto de una alarma nueva (meta de 3 toques). */
     suspend fun newAlarm(groupId: Long?): Alarm {
         val minute = defaultNewAlarmMinute(ZonedDateTime.now(clock))
+        val (ringtone, vibrate) = settings.soundDefaults()
         return Alarm(
             id = 0, groupId = groupId, hour = minute / 60, minute = minute % 60,
             days = db.alarms().lastDays(groupId) ?: Days.WEEKDAYS, enabled = true, label = "",
             dismissGameId = GameIds.DESIGN_DEFAULT, difficulty = Difficulty.NORMAL,
-            snoozeMinutes = 5, snoozeMax = 3, ringtone = null, vibrate = true,
+            snoozeMinutes = 5, snoozeMax = 3, ringtone = ringtone, vibrate = vibrate,
         )
     }
 
@@ -83,10 +82,10 @@ class AlarmRepository @Inject constructor(
     }
 
     /** Crea el grupo y sus alarmas en una sola transacción. Devuelve false si se pasaría del tope. */
-    suspend fun createGroup(name: String, alarms: List<Alarm>): Boolean {
+    suspend fun createGroup(name: String, icon: String, alarms: List<Alarm>): Boolean {
         if (alarmCount() + alarms.size > MAX_ALARMS) return false
         db.withTransaction {
-            val id = db.groups().insert(GroupEntity(name = name, enabled = true, createdAt = clock.millis()))
+            val id = db.groups().insert(GroupEntity(name = name, enabled = true, createdAt = clock.millis(), icon = icon))
             db.alarms().insertAll(alarms.map { it.copy(id = 0, groupId = id).toEntity() })
         }
         reconciler.reconcile(Reason.DATA_CHANGED)
@@ -119,28 +118,6 @@ class AlarmRepository @Inject constructor(
         reconciler.reconcile(Reason.DATA_CHANGED)
     }
 
-    /** "Alarma de prueba en 1 min": reutiliza siempre la misma alarma, para no llenar la lista. */
-    suspend fun createTestAlarm() {
-        // Siguiente minuto completo que esté a 60 s o más: nunca suena "en un segundo".
-        val at = clock.instant().plusSeconds(119).atZone(clock.zone)
-        val existing = db.alarms().findByLabel(TEST_LABEL)
-        db.alarms().upsert(
-            AlarmEntity(
-                id = existing?.id ?: 0, groupId = null, hour = at.hour, minute = at.minute, days = 0,
-                enabled = true, label = TEST_LABEL, dismissGameId = GameIds.HOLD, difficulty = Difficulty.EASY.key,
-                snoozeMinutes = 5, snoozeMax = 3, ringtone = null, vibrate = true,
-            )
-        )
-        reconciler.reconcile(Reason.DATA_CHANGED)
-    }
-
-    suspend fun exportLog(): String {
-        val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault())
-        return db.events().all().joinToString("\n") {
-            "${fmt.format(Instant.ofEpochMilli(it.at))} | ${it.type} | alarma ${it.alarmId ?: "-"} | ${it.reason} | ${it.permissions}"
-        }
-    }
-
     suspend fun hasAlarms() = db.alarms().count() > 0
 
     /** Tras restaurar una copia: lo que no sirve en otro teléfono se borra. */
@@ -149,9 +126,5 @@ class AlarmRepository @Inject constructor(
         db.scheduled().clear()
         db.events().clear()
         reconciler.reconcile(Reason.RESTORED)
-    }
-
-    companion object {
-        const val TEST_LABEL = "Alarma de prueba"
     }
 }

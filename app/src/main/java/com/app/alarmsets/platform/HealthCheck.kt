@@ -33,7 +33,7 @@ class HealthCheck @Inject constructor(
         val power = context.getSystemService(PowerManager::class.java)
         val audio = context.getSystemService(AudioManager::class.java)
         val volume = audio.getStreamVolume(AudioManager.STREAM_ALARM).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-        fun s(id: Int) = context.getString(id)
+        fun s(id: Int) = AppLanguage.wrap(context).getString(id)
         return listOf(
             HealthItem(
                 "exact", s(R.string.health_exact), Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms(),

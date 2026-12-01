@@ -1,35 +1,28 @@
 package com.app.alarmsets.ui.home
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -37,7 +30,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,9 +41,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -62,17 +59,26 @@ import com.app.alarmsets.data.AlarmRepository
 import com.app.alarmsets.data.SettingsRepository
 import com.app.alarmsets.engine.model.Alarm
 import com.app.alarmsets.engine.model.Group
+import com.app.alarmsets.engine.nextTrigger
+import com.app.alarmsets.engine.shouldRing
 import com.app.alarmsets.platform.HealthCheck
 import com.app.alarmsets.platform.HealthItem
+import com.app.alarmsets.ui.common.LineIcons
+import com.app.alarmsets.ui.common.ScreenTitle
 import com.app.alarmsets.ui.common.daysSummary
 import com.app.alarmsets.ui.common.formatTime
 import com.app.alarmsets.ui.common.is24Hour
+import com.app.alarmsets.ui.theme.LocalPalette
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.TextStyle
 import javax.inject.Inject
 
 @HiltViewModel
@@ -82,7 +88,6 @@ class HomeViewModel @Inject constructor(
     private val health: HealthCheck,
 ) : ViewModel() {
     val home = repository.home.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    val nextAlarmAt = repository.nextAlarmAt.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val volumeDismissed = settings.lowVolumeWarningDismissed.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val problems = MutableStateFlow<List<HealthItem>>(emptyList())
 
@@ -96,31 +101,36 @@ class HomeViewModel @Inject constructor(
     fun dismissVolumeWarning() = viewModelScope.launch { settings.dismissLowVolumeWarning() }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onNewAlarm: (groupId: Long?) -> Unit,
     onEditAlarm: (Long) -> Unit,
-    onNewGroup: () -> Unit,
     onStatus: () -> Unit,
+    modifier: Modifier = Modifier,
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val home by vm.home.collectAsStateWithLifecycle()
-    val next by vm.nextAlarmAt.collectAsStateWithLifecycle()
     val problems by vm.problems.collectAsStateWithLifecycle()
     val volumeDismissed by vm.volumeDismissed.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var conflictList by remember { mutableStateOf<List<Alarm>?>(null) }
     var deleting by remember { mutableStateOf<Pair<Group, Int>?>(null) }
-    var fabMenu by remember { mutableStateOf(false) }
-    val collapsed = remember { mutableStateMapOf<Long, Boolean>() }
+    val expanded = remember { mutableStateMapOf<String, Boolean>() }
     LifecycleResumeEffect(Unit) {
         vm.refreshHealth()
         onPauseOrDispose { }
     }
+    // La línea "Siguiente: …" se recalcula cada minuto.
+    var now by remember { mutableStateOf(ZonedDateTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            now = ZonedDateTime.now()
+        }
+    }
 
-    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    val resources = LocalContext.current.resources
     val see = stringResource(R.string.see)
     val onToggleGroup: (Group, Boolean) -> Unit = { group, enabled ->
         scope.launch {
@@ -132,68 +142,41 @@ fun HomeScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                actions = {
-                    IconButton(onClick = onStatus) { Icon(Icons.Filled.Info, stringResource(R.string.status_title)) }
-                },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            Box {
-                ExtendedFloatingActionButton(
-                    onClick = { fabMenu = true },
-                    icon = { Icon(Icons.Filled.Add, null) },
-                    text = { Text(stringResource(R.string.new_item)) },
-                )
-                DropdownMenu(expanded = fabMenu, onDismissRequest = { fabMenu = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.new_group)) }, onClick = { fabMenu = false; onNewGroup() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.new_ungrouped_alarm)) }, onClick = { fabMenu = false; onNewAlarm(null) })
-                }
-            }
-        },
-    ) { padding ->
-        val data = home ?: return@Scaffold
+    Box(modifier.fillMaxSize()) {
+        val data = home ?: return@Box
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item { NextAlarmBanner(next) }
+            item { ScreenTitle(stringResource(R.string.app_name)) }
             val shown = problems.filter { it.key != "volume" || !volumeDismissed }
             if (shown.isNotEmpty()) item { ProblemsCard(shown, onStatus, vm::dismissVolumeWarning) }
             if (data.groups.isEmpty() && data.ungrouped.isEmpty()) item { EmptyHint() }
 
             for ((group, alarms) in data.groups) {
-                val isCollapsed = collapsed[group.id] == true
-                item(key = "g${group.id}") {
-                    GroupHeader(
-                        group, alarms.size, isCollapsed,
-                        onToggleCollapse = { collapsed[group.id] = !isCollapsed },
+                val key = "g${group.id}"
+                item(key = key) {
+                    GroupCard(
+                        icon = LineIcons.group(group.icon), name = group.name, alarms = alarms, group = group, now = now,
+                        expanded = expanded[key] == true, onExpand = { expanded[key] = expanded[key] != true },
                         onToggle = { onToggleGroup(group, it) },
-                        onAdd = { onNewAlarm(group.id) },
+                        onAdd = { onNewAlarm(group.id) }, onEdit = onEditAlarm, onToggleAlarm = vm::setAlarmEnabled,
                         onDelete = { deleting = group to alarms.size },
                     )
-                }
-                if (!isCollapsed) items(alarms, key = { "a${it.id}" }) { alarm ->
-                    AlarmRow(alarm, groupOff = !group.enabled, onClick = { onEditAlarm(alarm.id) }, onToggle = { vm.setAlarmEnabled(alarm.id, it) })
                 }
             }
             if (data.ungrouped.isNotEmpty()) {
                 item(key = "ungrouped") {
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.no_group), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                        IconButton(onClick = { onNewAlarm(null) }) { Icon(Icons.Filled.Add, stringResource(R.string.add_alarm)) }
-                    }
-                }
-                items(data.ungrouped, key = { "a${it.id}" }) { alarm ->
-                    AlarmRow(alarm, groupOff = false, onClick = { onEditAlarm(alarm.id) }, onToggle = { vm.setAlarmEnabled(alarm.id, it) })
+                    GroupCard(
+                        icon = LineIcons.Bell, name = stringResource(R.string.no_group), alarms = data.ungrouped, group = null, now = now,
+                        expanded = expanded["u"] == true, onExpand = { expanded["u"] = expanded["u"] != true },
+                        onToggle = null, onAdd = { onNewAlarm(null) }, onEdit = onEditAlarm, onToggleAlarm = vm::setAlarmEnabled, onDelete = null,
+                    )
                 }
             }
         }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 
     conflictList?.let { list ->
@@ -213,37 +196,139 @@ fun HomeScreen(
     }
 }
 
+/**
+ * Tarjeta de un grupo (o de "Sin grupo", con [group] null y sin interruptor): ícono, nombre, días y número de alarmas,
+ * hasta 3 horas y la línea de estado. Al tocarla se abre la lista de sus alarmas.
+ */
 @Composable
-private fun NextAlarmBanner(next: Long?) {
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(30_000)
-            now = System.currentTimeMillis()
+private fun GroupCard(
+    icon: ImageVector, name: String, alarms: List<Alarm>, group: Group?, now: ZonedDateTime,
+    expanded: Boolean, onExpand: () -> Unit, onToggle: ((Boolean) -> Unit)?,
+    onAdd: () -> Unit, onEdit: (Long) -> Unit, onToggleAlarm: (Long, Boolean) -> Unit, onDelete: (() -> Unit)?,
+) {
+    val p = LocalPalette.current
+    val is24 = is24Hour()
+    val off = group?.enabled == false
+    val ringing = alarms.filter { shouldRing(it, group) }
+    val next = ringing.mapNotNull { a -> nextTrigger(a, now)?.let { a to it } }.minByOrNull { it.second }
+    val sameDays = alarms.map { it.days }.distinct().singleOrNull()
+    val subtitle = listOfNotNull(
+        sameDays?.let { daysSummary(it) } ?: stringResource(R.string.days_various).takeIf { alarms.isNotEmpty() },
+        pluralStringResource(R.plurals.alarm_count, alarms.size, alarms.size),
+    ).joinToString(" · ")
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(p.card)
+            .clickable(onClick = onExpand)
+            .padding(14.dp)
+            .animateContentSize(),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(40.dp).alpha(if (off) 0.45f else 1f).background(p.raised, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, null, Modifier.size(20.dp)) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f).alpha(if (off) 0.45f else 1f)) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                Text(subtitle, color = p.sub, fontSize = 12.sp)
+            }
+            if (onToggle != null && group != null) Switch(checked = group.enabled, onCheckedChange = onToggle)
+        }
+        if (alarms.isNotEmpty() && !expanded) {
+            FlowRow(
+                Modifier.padding(top = 12.dp).alpha(if (off) 0.45f else 1f),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                alarms.take(3).forEach { a ->
+                    val isNext = a.id == next?.first?.id
+                    Text(
+                        formatTime(a.hour, a.minute, is24),
+                        Modifier
+                            .border(1.dp, if (isNext) p.accent else p.divider, RoundedCornerShape(10.dp))
+                            .background(if (isNext) p.raised else p.card, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                        fontSize = 13.sp,
+                    )
+                }
+                if (alarms.size > 3) {
+                    Text(
+                        "+${alarms.size - 3}",
+                        Modifier.border(1.dp, p.divider, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
+                        fontSize = 13.sp,
+                    )
+                }
+            }
+        }
+        if (group != null) {
+            val status = when {
+                off -> stringResource(R.string.group_status_off)
+                next == null -> stringResource(R.string.group_status_none)
+                else -> nextLine(next.second, now, is24)
+            }
+            Text(status, Modifier.padding(top = 10.dp), color = if (off) p.muted else p.accent, fontSize = 12.sp)
+        }
+        if (expanded) {
+            Column(Modifier.padding(top = 8.dp)) {
+                alarms.forEach { a -> AlarmLine(a, groupOff = off, onClick = { onEdit(a.id) }, onToggle = { onToggleAlarm(a.id, it) }) }
+                Row {
+                    TextButton(onClick = onAdd) { Text(stringResource(R.string.add_alarm), color = p.accent) }
+                    Spacer(Modifier.weight(1f))
+                    if (onDelete != null) TextButton(onClick = onDelete) { Text(stringResource(R.string.delete_group), color = MaterialTheme.colorScheme.error) }
+                }
+            }
         }
     }
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-        val text = if (next == null) {
-            stringResource(R.string.next_alarm_none)
-        } else {
-            val minutes = ((next - now + 59_999) / 60_000).coerceAtLeast(0)
-            if (minutes < 60) stringResource(R.string.next_alarm_in_min, minutes)
-            else stringResource(R.string.next_alarm_in, minutes / 60, minutes % 60)
+}
+
+/** "Siguiente: hoy a las 6:30 a. m.", "mañana a las…" o "el lunes a las…". */
+@Composable
+private fun nextLine(at: Instant, now: ZonedDateTime, is24: Boolean): String {
+    val t = at.atZone(ZoneId.systemDefault())
+    val time = formatTime(t.hour, t.minute, is24)
+    return when (t.toLocalDate().toEpochDay() - now.toLocalDate().toEpochDay()) {
+        0L -> stringResource(R.string.next_today, time)
+        1L -> stringResource(R.string.next_tomorrow, time)
+        else -> stringResource(R.string.next_on_day, t.dayOfWeek.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0]), time)
+    }
+}
+
+@Composable
+private fun AlarmLine(alarm: Alarm, groupOff: Boolean, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
+    val p = LocalPalette.current
+    val willRing = alarm.enabled && !groupOff
+    Column {
+        HorizontalDivider(color = p.divider)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f).alpha(if (willRing) 1f else 0.5f)) {
+                Text(formatTime(alarm.hour, alarm.minute, is24Hour()), fontSize = 22.sp)
+                val detail = listOfNotNull(daysSummary(alarm.days), alarm.label.ifEmpty { null }).joinToString(" · ")
+                Text(detail, color = p.sub, fontSize = 12.sp)
+                if (groupOff && alarm.enabled) Text(stringResource(R.string.group_off), color = p.muted, fontSize = 12.sp)
+            }
+            Switch(checked = alarm.enabled, onCheckedChange = onToggle)
         }
-        Text(text, Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
     }
 }
 
 @Composable
 private fun ProblemsCard(problems: List<HealthItem>, onFix: () -> Unit, onDismissVolume: () -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            problems.forEach { Text("• ${it.problem}", style = MaterialTheme.typography.bodyMedium) }
-            Row {
-                TextButton(onClick = onFix) { Text(stringResource(R.string.fix)) }
-                if (problems.any { it.key == "volume" }) {
-                    TextButton(onClick = onDismissVolume) { Text(stringResource(R.string.dont_warn_volume)) }
-                }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.errorContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        val on = MaterialTheme.colorScheme.onErrorContainer
+        problems.forEach { Text("• ${it.problem}", color = on, style = MaterialTheme.typography.bodyMedium) }
+        Row {
+            TextButton(onClick = onFix) { Text(stringResource(R.string.fix), color = on) }
+            if (problems.any { it.key == "volume" }) {
+                TextButton(onClick = onDismissVolume) { Text(stringResource(R.string.dont_warn_volume), color = on) }
             }
         }
     }
@@ -251,46 +336,7 @@ private fun ProblemsCard(problems: List<HealthItem>, onFix: () -> Unit, onDismis
 
 @Composable
 private fun EmptyHint() {
-    Text(stringResource(R.string.home_empty), Modifier.padding(vertical = 32.dp), style = MaterialTheme.typography.bodyLarge)
-}
-
-@Composable
-private fun GroupHeader(
-    group: Group, count: Int, collapsed: Boolean,
-    onToggleCollapse: () -> Unit, onToggle: (Boolean) -> Unit, onAdd: () -> Unit, onDelete: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onToggleCollapse).padding(top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(if (collapsed) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp, null)
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text(group.name, style = MaterialTheme.typography.titleLarge)
-            Text(pluralStringResource(R.plurals.alarm_count, count, count), style = MaterialTheme.typography.bodySmall)
-        }
-        IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, stringResource(R.string.delete_group)) }
-        IconButton(onClick = onAdd) { Icon(Icons.Filled.Add, stringResource(R.string.add_alarm_to, group.name)) }
-        Switch(checked = group.enabled, onCheckedChange = onToggle)
-    }
-}
-
-@Composable
-private fun AlarmRow(alarm: Alarm, groupOff: Boolean, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
-    val willRing = alarm.enabled && !groupOff
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(16.dp).alpha(if (willRing) 1f else 0.5f), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(formatTime(alarm.hour, alarm.minute, is24Hour()), style = MaterialTheme.typography.headlineMedium)
-                val detail = listOfNotNull(daysSummary(alarm.days), alarm.label.ifEmpty { null }).joinToString(" · ")
-                Text(detail, style = MaterialTheme.typography.bodyMedium)
-                if (groupOff && alarm.enabled) {
-                    Text(stringResource(R.string.group_off), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-            }
-            Switch(checked = alarm.enabled, onCheckedChange = onToggle)
-        }
-    }
+    Text(stringResource(R.string.home_empty), Modifier.padding(vertical = 32.dp), color = LocalPalette.current.sub, style = MaterialTheme.typography.bodyLarge)
 }
 
 @Composable

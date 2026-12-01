@@ -7,6 +7,8 @@ data class Group(
     val name: String,
     val enabled: Boolean,
     val createdAt: Long,
+    /** Clave del ícono que se ve en la tarjeta del grupo. */
+    val icon: String = "bell",
 )
 
 data class Alarm(
@@ -67,5 +69,8 @@ enum class Reason { APP_OPEN, BOOT, TIME_CHANGED, APP_UPDATED, PERMISSION_CHANGE
 object GameIds {
     const val DESIGN_DEFAULT = "design_default"
     const val HOLD = "hold"
+    const val MATH = "math"
+    const val TICTACTOE = "tictactoe"
+    const val BALLOONS = "balloons"
     fun isGesture(id: String) = id == DESIGN_DEFAULT || id.startsWith("gesture_")
 }

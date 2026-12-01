@@ -3,8 +3,11 @@ package com.app.alarmsets.games
 import androidx.compose.runtime.Composable
 import com.app.alarmsets.engine.model.Difficulty
 import com.app.alarmsets.engine.model.GameIds
+import com.app.alarmsets.games.balloons.BalloonsGame
 import com.app.alarmsets.games.gestures.SlideGesture
 import com.app.alarmsets.games.hold.HoldGame
+import com.app.alarmsets.games.math.MathGame
+import com.app.alarmsets.games.tictactoe.TicTacToeGame
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,8 +28,8 @@ interface DismissGame {
 
 @Singleton
 class GameRegistry @Inject constructor(private val games: Map<String, @JvmSuppressWildcards DismissGame>) {
-    /** Juegos que el usuario puede elegir: el gesto del diseño primero y luego los que tienen dificultad. */
-    val choices: List<String> = listOf(GameIds.DESIGN_DEFAULT) + games.keys.filterNot { GameIds.isGesture(it) }.sorted()
+    /** Juegos que el usuario puede elegir: el gesto del diseño primero y luego los demás, en el orden del módulo. */
+    val choices: List<String> = listOf(GameIds.DESIGN_DEFAULT) + games.keys.filterNot { GameIds.isGesture(it) }
 
     /** Traduce `design_default` al gesto del diseño activo. Null = id desconocido → `EMERGENCY_HOLD`. */
     fun resolve(id: String, designGestureId: String): DismissGame? =
@@ -38,5 +41,5 @@ class GameRegistry @Inject constructor(private val games: Map<String, @JvmSuppre
 object GamesModule {
     // Agregar un juego = un archivo nuevo más una línea aquí.
     @Provides
-    fun games(): Map<String, @JvmSuppressWildcards DismissGame> = listOf(HoldGame, SlideGesture).associateBy { it.id }
+    fun games(): Map<String, @JvmSuppressWildcards DismissGame> = listOf(MathGame, TicTacToeGame, HoldGame, BalloonsGame, SlideGesture).associateBy { it.id }
 }
