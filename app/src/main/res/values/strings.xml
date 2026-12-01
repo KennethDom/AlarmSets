@@ -1,3 +1,32 @@
 <resources>
     <string name="app_name">AlarmSets</string>
+
+    <!-- Alarma sonando -->
+    <string name="channel_ringing">Alarma sonando</string>
+    <string name="channel_status">Estado</string>
+    <string name="ringing_title">Alarma sonando</string>
+    <string name="ringing_text">Toca para apagarla</string>
+    <string name="hold_for">Mantén presionado %1$d s</string>
+    <string name="emergency_hold">Mantén presionado 3 s</string>
+    <string name="snooze">Posponer %1$d min (quedan %2$d)</string>
+    <string name="missed_title">Tu alarma de las %1$s no sonó</string>
+    <string name="missed_text">Toca para ver cómo evitarlo</string>
+
+    <!-- Pantalla de estado -->
+    <string name="status_title">Estado de las alarmas</string>
+    <string name="fix">Arreglar</string>
+    <string name="status_next_alarm">Próxima alarma según Android: %1$s</string>
+    <string name="status_no_alarm">No hay alarmas programadas</string>
+    <string name="status_test_alarm">Alarma de prueba en 1 min</string>
+    <string name="status_export_log">Exportar registro</string>
+    <string name="health_exact">Alarmas exactas</string>
+    <string name="health_exact_problem">Sin este permiso las alarmas no suenan a la hora exacta.</string>
+    <string name="health_notifications">Notificaciones</string>
+    <string name="health_notifications_problem">Sin notificaciones no aparece la pantalla de la alarma ni el aviso de alarmas que no sonaron.</string>
+    <string name="health_fullscreen">Pantalla completa</string>
+    <string name="health_fullscreen_problem">Sin este permiso la alarma no aparece sobre la pantalla de bloqueo.</string>
+    <string name="health_battery">Ahorro de batería</string>
+    <string name="health_battery_problem">El ahorro de batería puede cerrar la app y hacer que una alarma no suene.</string>
+    <string name="health_volume">Volumen de alarma</string>
+    <string name="health_volume_problem">El volumen de alarma está muy bajo (20 % o menos).</string>
 </resources>

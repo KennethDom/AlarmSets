@@ -161,8 +161,8 @@ Si el id del **diseño** no existe, se usa el diseño base, con su gesto "desliz
 3. **Vigilante:** mientras una sesión está en `RINGING` o `EMERGENCY_HOLD`, siempre hay en Android una alarma de respaldo.
    - **Cómo se programa:** con `setAlarmClock`. No se usa `setExactAndAllowWhileIdle` porque Android lo limita (como mucho una vez por minuto, y hasta cada 15 min en reposo profundo; alternativa O). `setAlarmClock` no tiene ese límite y despierta al teléfono. Su hora aparece por un momento como "próxima alarma" del sistema; la pantalla de estado la ignora. Usa el código `-alarmId` solo para no chocar con el `PendingIntent` de la alarma normal. Su `Intent` lleva la acción `com.app.alarmsets.action.WATCHDOG` y el extra `alarmId`; la alarma normal lleva `com.app.alarmsets.action.FIRE`. `AlarmReceiver` los distingue por la acción.
    - **Cuándo se dispara:** **cada 10 s** mientras dure la sesión. Cada disparo programa el siguiente.
-   - **Señal de vida:** mientras está vivo, `RingingService` escribe cada 3 s en la sesión un `heartbeatAt`, medido con `elapsedRealtime` (no cambia si el usuario cambia la hora), junto con el contador de arranques del teléfono (`Settings.Global.BOOT_COUNT`) en `bootCount`. "Sin servicio vivo" significa que `heartbeatAt` tiene más de 10 s o que `bootCount` no es el del arranque actual.
-   - **Silencio máximo tras un fallo:** si el manejador de fallos no alcanza a correr, unos 20 s (hasta 10 s para que venza la señal de vida, más hasta 10 s para el siguiente disparo). Es un **riesgo aceptado**: la alarma vuelve a sonar sola. Los números se confirman con la documentación actual antes de la fase 1.
+   - **¿Sigue vivo el servicio?** La app tiene un solo proceso, así que el vigilante y `RingingService` comparten memoria: `RingingService.activeAlarmId` dice qué alarma suena ahora. Si la app se cerró por un fallo, el proceso murió y ese valor vuelve vacío; entonces "no hay servicio vivo". Así no hace falta escribir una señal de vida en la base de datos (decisión de la fase 1, más simple que la señal de vida de la revisión).
+   - **Silencio máximo tras un fallo:** si el manejador de fallos no alcanza a correr, hasta 10 s (el siguiente disparo del vigilante). Es un **riesgo aceptado**: la alarma vuelve a sonar sola.
    - **Fallo contra cierre forzado:** este mecanismo cubre un **fallo** de la app, que no borra las alarmas registradas en Android. Si el usuario o el sistema hace un **cierre forzado** de la app (por ejemplo, el ahorro de batería de algunas marcas), Android sí borra todas sus alarmas, incluido el vigilante. Ese caso lo cubre la detección de "no sonó" de la regla 8.
    - **Qué hace:** al dispararse, `AlarmReceiver` llama a `RingSessionController.onWatchdog`. Si no hay servicio vivo, el controlador pasa la sesión a `EMERGENCY_HOLD`, vuelve a iniciar el sonido con `RingOutput`, anota "falló" y reprograma el vigilante. Si el servicio está vivo, solo reprograma el vigilante.
 
@@ -177,7 +177,7 @@ Si el respaldo también fallara, el vigilante lo vuelve a intentar cada 10 s. Pa
 
 **Almacenamiento antes del primer desbloqueo:** todo lo que necesita el camino de la alarma (la base de datos y el `designId` del diseño activo) vive en **almacenamiento protegido del dispositivo**. El id del gesto no se guarda: se obtiene en el código a partir del `designId`, consultando el registro de diseños. Nada en `engine/`, `platform/`, la pantalla que suena, `AlarmSetsApp` ni lo que Hilt crea para los receptores y servicios usa el almacenamiento normal, que está cifrado hasta el primer desbloqueo: ni DataStore normal, ni `filesDir`, ni WorkManager con su configuración por defecto. Los tonos del sistema tampoco están garantizados antes del primer desbloqueo (ver D4).
 
-**Orden de las operaciones (concurrencia):** hay un único punto de orden. `reconcile()` y todas las transiciones de `RingSessionController` corren en un solo hilo dedicado (`Dispatchers.Default.limitedParallelism(1)`), cada una dentro de una transacción de Room. Así dos eventos a la vez (por ejemplo, un disparo y el usuario apagando el grupo) nunca se pisan. Los receptores usan `goAsync()` para terminar su trabajo. La señal de vida escribe solo su columna, también en ese hilo.
+**Orden de las operaciones (concurrencia):** hay un único punto de orden. `reconcile()` y todas las transiciones de `RingSessionController` comparten un único `Mutex` (`EngineLock`) y cada una corre dentro de una transacción de Room. Se usa un `Mutex` y no un hilo único porque las funciones `suspend` sueltan el hilo mientras esperan, y otra operación podría colarse. Así dos eventos a la vez (por ejemplo, un disparo y el usuario apagando el grupo) nunca se pisan. Los receptores usan `goAsync()` para terminar su trabajo. El servicio solo escribe la columna `timerEndsAt` (cuándo se acaba el tiempo del juego), fuera del candado, porque nada más la escribe.
 
 ### Datos (Room)
 
@@ -198,7 +198,7 @@ Si el respaldo también fallara, el vigilante lo vuelve a intentar cada 10 s. Pa
 **SesiónDeSonido**: **una fila por cada alarma activa**, es decir sonando, en fila o pospuesta. Puede haber varias a la vez.
 - `alarmId`, `state`: `RINGING`, `QUEUED`, `SNOOZED` o `EMERGENCY_HOLD`. Estos son **los únicos estados**. Una alarma apagada no tiene estado: su fila se borra.
 - `snoozeCount`, `timeoutCount` (cuántas veces se acabó el tiempo en esta vuelta), `currentDifficulty`
-- `nextFireAt`, `queuedAt`, `startedAt` (hora del reloj en que empezó a sonar, para la regla 9), `heartbeatAt`, `bootCount`
+- `nextFireAt`, `queuedAt`, `startedAt` (hora del reloj en que empezó a sonar, para la regla 9), `timerEndsAt` (cuándo se acaba el tiempo del juego, en `elapsedRealtime`; lo escribe el servicio y lo muestra la pantalla)
 
 El volumen no se guarda: sale de `timeoutCount` (regla 5).
 
@@ -354,7 +354,7 @@ Los permisos que faltan y el volumen bajo también aparecen en el aviso de la pa
 
 | Riesgo | Qué pasa | Mitigación |
 |---|---|---|
-| **Fallo** de la app mientras suena | Silencio de unos 2-5 s (hasta unos 20 s en el peor caso) | Manejador de fallos, vigilante y pantalla de `EMERGENCY_HOLD` mínima y fija |
+| **Fallo** de la app mientras suena | Silencio de unos 2-5 s (hasta unos 10 s en el peor caso) | Manejador de fallos, vigilante y pantalla de `EMERGENCY_HOLD` mínima y fija |
 | **Cierre forzado** (usuario o ahorro de batería de algunas marcas) | Android borra todas las alarmas; no suena | Exclusión del ahorro de batería, guía por marca, alarma de prueba y notificación "no sonó" en el siguiente `reconcile()` |
 | Gesto por defecto demasiado fácil | Se apaga medio dormido | Aceptado por el autor; los demás juegos están en "Más opciones" |
 | Callar la alarma desde la app sin jugar | Se apaga el interruptor mientras suena | Aceptado por el autor (alternativa S) |
@@ -370,8 +370,8 @@ Los permisos que faltan y el volumen bajo también aparecen en el aviso de la pa
 ## Preguntas abiertas
 
 - **Nombres y estilo de los 2 o 3 diseños:** se definirán con **unslop** en la fase 4 (ver "Orden de construcción", abajo). No bloquean la arquitectura.
-- **Tipo de servicio en primer plano** (`systemExempted` o `mediaPlayback`): se verifica con la documentación actual de Android **antes de empezar la fase 1**. Con `mediaPlayback`, Android 15 o más no deja iniciarlo tras reiniciar; el plan B está en la regla 9.
-- **Números del vigilante** (cada 10 s, señal de vida cada 3 s) y comportamiento de `setAlarmClock` para él: se confirman con la documentación actual antes de la fase 1.
+- ~~**Tipo de servicio en primer plano**~~ **Resuelta (2026-11-30):** la documentación de Android permite `systemExempted` a las apps con `USE_EXACT_ALARM` o `SCHEDULE_EXACT_ALARM`. Se usa `systemExempted`; el plan B de `mediaPlayback` no hace falta.
+- ~~**Números del vigilante**~~ **Resuelta (2026-11-30):** `setAlarmClock` no tiene límite de frecuencia según la documentación de Android; el vigilante se dispara cada 10 s.
 - **Permiso de batería:** si Google Play lo rechaza, se aplica el plan de "Permisos y plataforma".
 
 ## Alternativas consideradas
@@ -581,7 +581,7 @@ Cada fase termina con la app compilando, las pruebas en verde y un commit. La fa
 *   **Cambios:** todos los textos de la interfaz en español, sin nombres de marcas.
 *   **Por qué:** dejar la app lista para traducir en el futuro y cumplir la regla de Play.
 
-##### 7. `app/src/main/res/raw/fallback_alarm.ogg` (crear)
+##### 7. `app/src/main/res/raw/fallback_alarm.wav` (crear)
 *   **Tipo:** sonido.
 *   **Cambios:** un tono corto, generado por nosotros o con licencia CC0.
 *   **Por qué:** es el respaldo de D4 para que nunca haya silencio.
@@ -626,7 +626,7 @@ Cada fase termina con la app compilando, las pruebas en verde y un commit. La fa
 *   **Cambios:**
     *   Los campos del plan técnico, con nombres en inglés.
     *   `AlarmEntity.groupId` es una clave foránea con `onDelete = CASCADE`.
-    *   `RingSessionEntity` tiene una fila por alarma activa (clave primaria `alarmId`), con `startedAt` y `bootCount`.
+    *   `RingSessionEntity` tiene una fila por alarma activa (clave primaria `alarmId`), con `startedAt` y `timerEndsAt`.
     *   `ScheduledIdEntity` (`alarmId`, `at`, `firedAt`) guarda cada id que el reconciliador programó, con su hora y si llegó el disparo.
     *   Índice solo en `groupId`.
     *   `dismissGameId` y `difficulty` se guardan como `String`.
@@ -728,7 +728,7 @@ Cada fase termina con la app compilando, las pruebas en verde y un commit. La fa
 
 ##### 23. `engine/Timeouts.kt` (crear)
 *   **Tipo:** tabla.
-*   **Cambios:** los números de la regla 5 (tiempos por dificultad, 30 s para el gesto, volumen 40/70/100 % por `timeoutCount`) del vigilante (cada 10 s; señal de vida cada 3 s, vencida a los 10 s; 2 s tras un fallo), las 2 veces del gesto y las 2 horas de la regla 9. Si algo difiere del plan técnico, manda el plan técnico.
+*   **Cambios:** los números de la regla 5 (tiempos por dificultad, 30 s para el gesto, volumen 40/70/100 % por `timeoutCount`) del vigilante (cada 10 s; 2 s tras un fallo), las 2 veces del gesto y las 2 horas de la regla 9. Si algo difiere del plan técnico, manda el plan técnico.
 *   **Por qué:** que los números estén en un solo lugar.
 
 #### Plataforma (`…/platform/`): el único lugar con comprobaciones de versión de Android
@@ -778,12 +778,12 @@ Cada fase termina con la app compilando, las pruebas en verde y un commit. La fa
 *   **Tipo:** servicio en primer plano.
 *   **Cambios:**
     *   Notificación con `fullScreenIntent` hacia `RingActivity`, con un `ComponentName` armado desde el nombre de la clase como texto. Así `platform/` no importa `ui/` y nada se exporta.
-    *   Reproduce el tono con `USAGE_ALARM`. La cadena de respaldo es: tono elegido → tono por defecto → `fallback_alarm.ogg` (antes del primer desbloqueo puede llegar al último).
+    *   Reproduce el tono con `USAGE_ALARM`. La cadena de respaldo es: tono elegido → tono por defecto → `fallback_alarm.wav` (antes del primer desbloqueo puede llegar al último).
     *   **Durante una llamada:** solo vibra y no corre el tiempo del juego; al colgar, vuelve a sonar.
     *   Volumen según el paso actual; vibración.
     *   Wake lock.
     *   **Es el dueño del temporizador del juego** (`elapsedRealtime`). Al acabarse el tiempo llama a `RingSessionController.onTimeout`, haya o no pantalla visible.
-    *   Escribe `heartbeatAt` y `bootCount` en la sesión cada 3 s mientras está vivo (señal de vida para el vigilante).
+    *   Expone `activeAlarmId` (la alarma que suena en este proceso) para que el vigilante sepa si sigue vivo.
     *   Recibe las órdenes del controlador de sesión.
 *   **Por qué:** sonar aunque la app esté cerrada y la pantalla apagada.
 
@@ -951,7 +951,7 @@ Cada fase termina con la app compilando, las pruebas en verde y un commit. La fa
     *   apagar el grupo durante una sesión;
     *   dos alarmas a la vez: la segunda queda `QUEUED` y suena al apagar o posponer la primera;
     *   el vigilante está programado en `RINGING` y `EMERGENCY_HOLD`, y se cancela al salir de esos estados;
-    *   una sesión con `heartbeatAt` de más de 10 s (o con otro `bootCount`) pasa a `EMERGENCY_HOLD` cuando se dispara el vigilante; con `heartbeatAt` reciente, solo se reprograma el vigilante a 10 s;
+    *   si el servicio no está vivo (`isRinging` es falso), la sesión pasa a `EMERGENCY_HOLD` cuando se dispara el vigilante; si está vivo, solo se reprograma el vigilante a 10 s;
     *   cualquier salida de la sesión que suena (resuelta, pospuesta, alarma apagada, grupo apagado) hace sonar la `QUEUED` más antigua;
     *   `onBoot` con una sesión que sonaba y dos pospuestas vencidas: suena una y las otras quedan en fila, en el orden de la regla 9;
     *   volumen por `timeoutCount` (40 → 70 → 100 %), igual empiece en fácil, normal o difícil;

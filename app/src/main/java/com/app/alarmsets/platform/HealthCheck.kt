@@ -1,0 +1,95 @@
+package com.app.alarmsets.platform
+
+import android.app.Activity
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.WindowManager
+import androidx.core.app.NotificationManagerCompat
+import com.app.alarmsets.R
+import com.app.alarmsets.engine.ports.PermissionSnapshot
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+data class HealthItem(val key: String, val title: String, val ok: Boolean, val problem: String, val fix: Intent?)
+
+/** El chequeo de salud: permisos, ahorro de batería y volumen de alarma. */
+@Singleton
+class HealthCheck @Inject constructor(
+    @ApplicationContext private val context: Context,
+) : PermissionSnapshot {
+    private val pkg = Uri.parse("package:${context.packageName}")
+
+    fun items(): List<HealthItem> {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        val power = context.getSystemService(PowerManager::class.java)
+        val audio = context.getSystemService(AudioManager::class.java)
+        val volume = audio.getStreamVolume(AudioManager.STREAM_ALARM).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+        fun s(id: Int) = context.getString(id)
+        return listOf(
+            HealthItem(
+                "exact", s(R.string.health_exact), Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms(),
+                s(R.string.health_exact_problem),
+                if (Build.VERSION.SDK_INT >= 31) Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg) else null,
+            ),
+            HealthItem(
+                "notifications", s(R.string.health_notifications), NotificationManagerCompat.from(context).areNotificationsEnabled(),
+                s(R.string.health_notifications_problem),
+                if (Build.VERSION.SDK_INT >= 26) {
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                } else {
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
+                },
+            ),
+            HealthItem(
+                "fullscreen", s(R.string.health_fullscreen), Build.VERSION.SDK_INT < 34 || notifications.canUseFullScreenIntent(),
+                s(R.string.health_fullscreen_problem),
+                if (Build.VERSION.SDK_INT >= 34) Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg) else null,
+            ),
+            HealthItem(
+                "battery", s(R.string.health_battery), power.isIgnoringBatteryOptimizations(context.packageName),
+                s(R.string.health_battery_problem), batteryIntent(),
+            ),
+            HealthItem(
+                "volume", s(R.string.health_volume), volume > 0.2f,
+                s(R.string.health_volume_problem), Intent(Settings.ACTION_SOUND_SETTINGS),
+            ),
+        )
+    }
+
+    // shortcut: solo la pantalla general de batería; la tabla de pantallas por fabricante llega en la fase 5.
+    private fun batteryIntent(): Intent {
+        @Suppress("BatteryLife") // decisión del autor: app de alarmas (ver "Permisos y plataforma")
+        val request = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)
+        return if (request.resolveActivity(context.packageManager) != null) request
+        else Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+    }
+
+    /** La próxima alarma según Android, solo si es de AlarmSets. */
+    fun nextSystemAlarmIsOurs(): Long? {
+        val next = context.getSystemService(AlarmManager::class.java).nextAlarmClock ?: return null
+        return next.triggerTime.takeIf { next.showIntent?.creatorPackage == context.packageName }
+    }
+
+    override fun describe() = items().joinToString(" ") { "${it.key}=${if (it.ok) "ok" else "NO"}" }
+}
+
+/** Mostrar una actividad sobre la pantalla de bloqueo y encender la pantalla. */
+fun Activity.showOverLockScreen() {
+    if (Build.VERSION.SDK_INT >= 27) {
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
+    } else {
+        @Suppress("DEPRECATION")
+        window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+    }
+    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+}

@@ -1,0 +1,75 @@
+package com.app.alarmsets.platform
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import com.app.alarmsets.R
+import com.app.alarmsets.engine.ports.RingOutput
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class AndroidRingOutput @Inject constructor(
+    @ApplicationContext private val context: Context,
+) : RingOutput {
+    override fun startRinging(alarmId: Long) {
+        try {
+            RingingService.start(context)
+        } catch (e: IllegalStateException) {
+            // Android no dejó iniciar el servicio desde segundo plano; el vigilante lo reintenta.
+        }
+    }
+
+    override fun update(alarmId: Long) = startRinging(alarmId)
+
+    // El servicio vuelve a leer la sesión activa: se detiene o pasa a la siguiente de la fila.
+    override fun stopRinging(alarmId: Long) {
+        if (RingingService.activeAlarmId != null) startRinging(alarmId)
+    }
+
+    override fun isRinging(alarmId: Long) = RingingService.activeAlarmId == alarmId
+
+    override fun notifyMissed(alarmId: Long, at: Long) {
+        val time = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(at))
+        val open = PendingIntent.getActivity(
+            context, 0, context.packageManager.getLaunchIntentForPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, Notifications.CHANNEL_STATUS)
+            .setSmallIcon(R.drawable.ic_stat_alarm)
+            .setContentTitle(context.getString(R.string.missed_title, time))
+            .setContentText(context.getString(R.string.missed_text))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(Notifications.MISSED_BASE + alarmId.toInt(), notification)
+        } catch (e: SecurityException) {
+            // sin permiso de notificaciones; la pantalla de estado ya lo muestra en rojo
+        }
+    }
+}
+
+object Notifications {
+    const val CHANNEL_RINGING = "ringing"
+    const val CHANNEL_STATUS = "status"
+    const val MISSED_BASE = 1000
+
+    fun createChannels(context: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        context.getSystemService(NotificationManager::class.java).createNotificationChannels(
+            listOf(
+                NotificationChannel(CHANNEL_RINGING, context.getString(R.string.channel_ringing), NotificationManager.IMPORTANCE_HIGH)
+                    .apply { setSound(null, null) }, // el sonido lo pone el servicio
+                NotificationChannel(CHANNEL_STATUS, context.getString(R.string.channel_status), NotificationManager.IMPORTANCE_DEFAULT),
+            )
+        )
+    }
+}
