@@ -6,11 +6,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -55,10 +53,10 @@ fun AlarmSetsTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -
         activity?.enableEdgeToEdge(style, style)
     }
     MaterialTheme(colorScheme = palette.scheme(dark), typography = Typography) {
-        // Al pulsar cualquier botón se ilumina en salvia, no en el gris de Material.
+        // Sin el recuadro que se ilumina al pulsar: lo que cambia es el propio control (ícono, color, animación).
         CompositionLocalProvider(
             LocalPalette provides palette,
-            LocalRippleConfiguration provides RippleConfiguration(palette.accent, RippleAlpha(0.18f, 0.12f, 0.08f, 0.35f)),
+            LocalRippleConfiguration provides null,
             content = content,
         )
     }

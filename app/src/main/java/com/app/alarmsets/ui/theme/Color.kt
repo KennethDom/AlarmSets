@@ -3,7 +3,7 @@ package com.app.alarmsets.ui.theme
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-/** Paleta "Dormitorio de noche" con acento salvia (decisión del autor). */
+/** Paleta con acento salvia: oscuro en negro neutro, claro en "Dormitorio de noche" (decisiones del autor). */
 data class Palette(
     val bg: Color,
     val card: Color,
@@ -24,11 +24,12 @@ data class Palette(
 )
 
 val DarkPalette = Palette(
-    bg = Color(0xFF0F0E0D), card = Color(0xFF1C1B19), raised = Color(0xFF262422),
-    outline = Color(0xFF4A4743), divider = Color(0xFF34322F),
+    // Negro neutro, sin tono rojizo (decisión del autor del 01-12-2026).
+    bg = Color(0xFF0E0E0F), card = Color(0xFF1B1B1D), raised = Color(0xFF262628),
+    outline = Color(0xFF48484B), divider = Color(0xFF333336),
     text = Color(0xFFEDEAE4), sub = Color(0xFFB5B0A8), muted = Color(0xFF8F8A82),
-    accent = Color(0xFFA6C49F), onAccent = Color(0xFF0F0E0D),
-    button = Color(0xFFEDEAE4), onButton = Color(0xFF0F0E0D),
+    accent = Color(0xFFA6C49F), onAccent = Color(0xFF0E0E0F),
+    button = Color(0xFFEDEAE4), onButton = Color(0xFF0E0E0F),
     amber = Color(0xFFE9A961), coral = Color(0xFFE58E72),
 )
 
