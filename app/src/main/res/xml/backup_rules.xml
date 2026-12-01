@@ -2,4 +2,5 @@
 <!-- Android 7-11. Las alarmas viven en almacenamiento protegido del dispositivo. -->
 <full-backup-content>
     <include domain="device_database" path="." />
+    <include domain="device_file" path="datastore/" />
 </full-backup-content>

@@ -10,16 +10,31 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.app.alarmsets.data.AlarmRepository
 import com.app.alarmsets.engine.AlarmReconciler
 import com.app.alarmsets.engine.model.Reason
 import com.app.alarmsets.platform.Actions
+import com.app.alarmsets.ui.editor.AlarmEditorScreen
+import com.app.alarmsets.ui.groupwizard.GroupWizardScreen
+import com.app.alarmsets.ui.home.HomeScreen
 import com.app.alarmsets.ui.status.StatusScreen
 import com.app.alarmsets.ui.theme.AlarmSetsTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -34,6 +49,7 @@ class MainActivity : ComponentActivity() {
 
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -43,10 +59,41 @@ class MainActivity : ComponentActivity() {
         ) {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        // shortcut: en la fase 1 la pantalla de estado es la principal; la de grupos llega en la fase 2.
         setContent {
             AlarmSetsTheme {
-                Scaffold(Modifier.fillMaxSize()) { padding -> StatusScreen(Modifier.padding(padding)) }
+                val nav = rememberNavController()
+                NavHost(nav, startDestination = "home") {
+                    composable("home") {
+                        HomeScreen(
+                            onNewAlarm = { groupId -> nav.navigate("editor?groupId=${groupId ?: -1}") },
+                            onEditAlarm = { id -> nav.navigate("editor?alarmId=$id") },
+                            onNewGroup = { nav.navigate("wizard") },
+                            onStatus = { nav.navigate("status") },
+                        )
+                    }
+                    composable(
+                        "editor?alarmId={alarmId}&groupId={groupId}",
+                        arguments = listOf(
+                            navArgument("alarmId") { type = NavType.LongType; defaultValue = -1L },
+                            navArgument("groupId") { type = NavType.LongType; defaultValue = -1L },
+                        ),
+                    ) { AlarmEditorScreen(onDone = { nav.popBackStack() }) }
+                    composable("wizard") { GroupWizardScreen(onDone = { nav.popBackStack() }) }
+                    composable("status") {
+                        Scaffold(
+                            topBar = {
+                                TopAppBar(
+                                    title = { Text(stringResource(R.string.status_title)) },
+                                    navigationIcon = {
+                                        IconButton(onClick = { nav.popBackStack() }) {
+                                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                                        }
+                                    },
+                                )
+                            },
+                        ) { padding -> StatusScreen(Modifier.padding(padding)) }
+                    }
+                }
             }
         }
     }

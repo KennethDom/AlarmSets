@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.random.Random
 
-// shortcut: hasta la fase 4 no hay diseños; el gesto del diseño base todavía no existe y cae en EMERGENCY_HOLD.
+// shortcut: hasta la fase 4 no hay diseños; se usa siempre el gesto del diseño base.
 private const val BASE_DESIGN_GESTURE = "gesture_slide"
 
 sealed interface RingUi {

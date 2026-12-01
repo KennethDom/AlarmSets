@@ -3,6 +3,7 @@ package com.app.alarmsets.games
 import androidx.compose.runtime.Composable
 import com.app.alarmsets.engine.model.Difficulty
 import com.app.alarmsets.engine.model.GameIds
+import com.app.alarmsets.games.gestures.SlideGesture
 import com.app.alarmsets.games.hold.HoldGame
 import dagger.Module
 import dagger.Provides
@@ -24,6 +25,9 @@ interface DismissGame {
 
 @Singleton
 class GameRegistry @Inject constructor(private val games: Map<String, @JvmSuppressWildcards DismissGame>) {
+    /** Juegos que el usuario puede elegir: el gesto del diseño primero y luego los que tienen dificultad. */
+    val choices: List<String> = listOf(GameIds.DESIGN_DEFAULT) + games.keys.filterNot { GameIds.isGesture(it) }.sorted()
+
     /** Traduce `design_default` al gesto del diseño activo. Null = id desconocido → `EMERGENCY_HOLD`. */
     fun resolve(id: String, designGestureId: String): DismissGame? =
         games[if (id == GameIds.DESIGN_DEFAULT) designGestureId else id]
@@ -34,5 +38,5 @@ class GameRegistry @Inject constructor(private val games: Map<String, @JvmSuppre
 object GamesModule {
     // Agregar un juego = un archivo nuevo más una línea aquí.
     @Provides
-    fun games(): Map<String, @JvmSuppressWildcards DismissGame> = listOf<DismissGame>(HoldGame).associateBy { it.id }
+    fun games(): Map<String, @JvmSuppressWildcards DismissGame> = listOf(HoldGame, SlideGesture).associateBy { it.id }
 }

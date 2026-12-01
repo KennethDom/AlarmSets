@@ -29,4 +29,96 @@
     <string name="health_battery_problem">El ahorro de batería puede cerrar la app y hacer que una alarma no suene.</string>
     <string name="health_volume">Volumen de alarma</string>
     <string name="health_volume_problem">El volumen de alarma está muy bajo (20 % o menos).</string>
+
+    <!-- Comunes -->
+    <string name="ok">Aceptar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="back">Atrás</string>
+    <string name="save">Guardar</string>
+    <string name="delete">Borrar</string>
+    <string name="see">Ver</string>
+    <string name="create">Crear</string>
+    <string name="day_mon">L</string>
+    <string name="day_tue">M</string>
+    <string name="day_wed">X</string>
+    <string name="day_thu">J</string>
+    <string name="day_fri">V</string>
+    <string name="day_sat">S</string>
+    <string name="day_sun">D</string>
+    <string name="day_mon_long">Lun</string>
+    <string name="day_tue_long">Mar</string>
+    <string name="day_wed_long">Mié</string>
+    <string name="day_thu_long">Jue</string>
+    <string name="day_fri_long">Vie</string>
+    <string name="day_sat_long">Sáb</string>
+    <string name="day_sun_long">Dom</string>
+    <string name="days_once">Una sola vez</string>
+    <string name="days_every">Todos los días</string>
+    <string name="days_weekdays">Lunes a viernes</string>
+    <string name="days_weekend">Fin de semana</string>
+    <string name="game_design">Gesto del diseño</string>
+    <string name="game_hold">Mantener presionado</string>
+    <string name="slide_to_dismiss">Desliza para apagar</string>
+
+    <!-- Pantalla principal -->
+    <string name="new_item">Nuevo</string>
+    <string name="new_group">Nuevo grupo</string>
+    <string name="new_ungrouped_alarm">Alarma sin grupo</string>
+    <string name="no_group">Sin grupo</string>
+    <string name="add_alarm">Agregar alarma</string>
+    <string name="add_alarm_to">Agregar alarma a %1$s</string>
+    <string name="delete_group">Borrar grupo</string>
+    <string name="group_off">No sonará: grupo apagado</string>
+    <string name="next_alarm_in">Próxima alarma: en %1$d h %2$d min</string>
+    <string name="next_alarm_none">No hay alarmas programadas</string>
+    <string name="home_empty">Todavía no tienes alarmas. Toca \"Nuevo\" para crear un grupo o una alarma.</string>
+    <string name="dont_warn_volume">No volver a avisar del volumen</string>
+    <plurals name="group_conflicts_snackbar">
+        <item quantity="one">%1$d alarma coincide con %2$s</item>
+        <item quantity="other">%1$d alarmas coinciden con %2$s</item>
+    </plurals>
+    <string name="conflicts_title">Alarmas a la misma hora</string>
+    <string name="conflicts_text">Estas alarmas de otros grupos suenan a la misma hora y en algún mismo día:</string>
+    <string name="continue_anyway">Continuar</string>
+    <string name="delete_group_title">¿Seguro?</string>
+    <plurals name="delete_group_text">
+        <item quantity="one">Se borrarán el grupo %1$s y su %2$d alarma.</item>
+        <item quantity="other">Se borrarán el grupo %1$s y sus %2$d alarmas.</item>
+    </plurals>
+    <plurals name="alarm_count">
+        <item quantity="one">%1$d alarma</item>
+        <item quantity="other">%1$d alarmas</item>
+    </plurals>
+
+    <!-- Editor -->
+    <string name="new_alarm">Nueva alarma</string>
+    <string name="edit_alarm">Editar alarma</string>
+    <string name="more_options">Más opciones</string>
+    <string name="fewer_options">Menos opciones</string>
+    <string name="delete_alarm">Borrar alarma</string>
+    <string name="game">Juego para apagarla</string>
+    <string name="difficulty">Dificultad</string>
+    <string name="difficulty_easy">Fácil</string>
+    <string name="difficulty_normal">Normal</string>
+    <string name="difficulty_hard">Difícil</string>
+    <string name="snooze_minutes">Posponer</string>
+    <string name="snooze_times">Veces que se puede posponer</string>
+    <string name="tone">Tono: %1$s</string>
+    <string name="tone_default">el de alarma del teléfono</string>
+    <string name="vibrate">Vibrar</string>
+    <string name="label">Etiqueta</string>
+    <string name="group">Grupo</string>
+    <string name="cap_reached">Llegaste al máximo de 200 alarmas. Borra algunas para crear más.</string>
+
+    <!-- Asistente de grupo -->
+    <string name="group_name">Nombre del grupo</string>
+    <string name="create_range">Crear alarmas con un rango</string>
+    <string name="from">De</string>
+    <string name="to">A</string>
+    <string name="every">Cada</string>
+    <string name="range_too_many">Máximo %1$d alarmas: amplía el intervalo o acorta el rango.</string>
+    <plurals name="range_will_create">
+        <item quantity="one">Se creará %1$d alarma</item>
+        <item quantity="other">Se crearán %1$d alarmas</item>
+    </plurals>
 </resources>

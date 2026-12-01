@@ -29,7 +29,10 @@ abstract class AppDatabase : RoomDatabase() {
 interface GroupDao {
     @Query("SELECT * FROM groups ORDER BY createdAt") suspend fun all(): List<GroupEntity>
     @Query("SELECT * FROM groups WHERE id = :id") suspend fun get(id: Long): GroupEntity?
+    @Query("SELECT * FROM groups ORDER BY createdAt") fun observeAll(): Flow<List<GroupEntity>>
     @Insert suspend fun insert(group: GroupEntity): Long
+    @Query("UPDATE groups SET enabled = :enabled WHERE id = :id") suspend fun setEnabled(id: Long, enabled: Boolean)
+    @Query("DELETE FROM groups WHERE id = :id") suspend fun delete(id: Long)
 }
 
 @Dao
@@ -40,6 +43,11 @@ interface AlarmDao {
     @Query("SELECT COUNT(*) FROM alarms") suspend fun count(): Int
     @Upsert suspend fun upsert(alarm: AlarmEntity): Long
     @Query("UPDATE alarms SET enabled = :enabled WHERE id = :id") suspend fun setEnabled(id: Long, enabled: Boolean)
+    @Query("SELECT * FROM alarms ORDER BY hour, minute") fun observeAll(): Flow<List<AlarmEntity>>
+    @Insert suspend fun insertAll(alarms: List<AlarmEntity>)
+    @Query("DELETE FROM alarms WHERE id = :id") suspend fun delete(id: Long)
+    /** Días de la alarma creada más recientemente en el grupo (o sin grupo): valor por defecto de una nueva. */
+    @Query("SELECT days FROM alarms WHERE groupId IS :groupId ORDER BY id DESC LIMIT 1") suspend fun lastDays(groupId: Long?): Int?
 }
 
 @Dao
@@ -58,6 +66,7 @@ interface RingSessionDao {
 interface ScheduledIdDao {
     @Query("SELECT * FROM scheduled_ids") suspend fun all(): List<ScheduledIdEntity>
     @Query("DELETE FROM scheduled_ids") suspend fun clear()
+    @Query("SELECT MIN(at) FROM scheduled_ids") fun observeNext(): Flow<Long?>
     @Insert suspend fun insertAll(ids: List<ScheduledIdEntity>)
     @Query("UPDATE scheduled_ids SET firedAt = :at WHERE alarmId = :id") suspend fun markFired(id: Long, at: Long)
 

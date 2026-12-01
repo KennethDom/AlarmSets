@@ -76,7 +76,6 @@ fun StatusScreen(modifier: Modifier = Modifier, vm: StatusViewModel = hiltViewMo
     }
 
     LazyColumn(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text(stringResource(R.string.status_title), style = MaterialTheme.typography.headlineMedium) }
         items(items, key = { it.key }) { item -> HealthRow(item) { context.startActivity(it) } }
         item {
             val text = next?.let {
