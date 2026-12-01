@@ -30,7 +30,8 @@ class AlarmRepository @Inject constructor(
 
     /** "Alarma de prueba en 1 min": reutiliza siempre la misma alarma, para no llenar la lista. */
     suspend fun createTestAlarm() {
-        val at = clock.instant().plusSeconds(60).atZone(clock.zone)
+        // Siguiente minuto completo que esté a 60 s o más: nunca suena "en un segundo".
+        val at = clock.instant().plusSeconds(119).atZone(clock.zone)
         val existing = db.alarms().findByLabel(TEST_LABEL)
         db.alarms().upsert(
             AlarmEntity(
