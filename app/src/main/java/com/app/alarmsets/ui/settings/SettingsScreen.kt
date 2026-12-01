@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +43,8 @@ import com.app.alarmsets.data.ThemeMode
 import com.app.alarmsets.platform.AppLanguage
 import com.app.alarmsets.platform.HealthCheck
 import com.app.alarmsets.ui.common.OptionRow
+import com.app.alarmsets.ui.common.appLanguages
+import com.app.alarmsets.ui.common.currentLanguageTag
 import com.app.alarmsets.ui.common.ScreenTitle
 import com.app.alarmsets.ui.common.SectionLabel
 import com.app.alarmsets.ui.common.Segmented
@@ -73,18 +74,6 @@ class SettingsViewModel @Inject constructor(
     fun setVibrate(on: Boolean) = viewModelScope.launch { settings.setDefaultVibrate(on) }
 }
 
-/**
- * Idiomas de la app: etiqueta, bandera y nombre en su propio idioma. Sin elegir, la app usa el del teléfono
- * (o inglés si no es ninguno de estos), y ese es el que aparece marcado.
- */
-private val languages = listOf(
-    Triple("es", "🇲🇽", R.string.lang_es),
-    Triple("en", "🇺🇸", R.string.lang_en),
-    Triple("pt-BR", "🇧🇷", R.string.lang_pt),
-    Triple("fr", "🇫🇷", R.string.lang_fr),
-    Triple("de", "🇩🇪", R.string.lang_de),
-)
-
 @Composable
 fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: SettingsViewModel = hiltViewModel()) {
     val theme by vm.theme.collectAsStateWithLifecycle()
@@ -92,9 +81,7 @@ fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: Sett
     val problems by vm.problemCount.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val p = LocalPalette.current
-    val language = LocalConfiguration.current.locales[0].language.let { lang ->
-        languages.firstOrNull { it.first.substringBefore('-') == lang }?.first ?: "en"
-    }
+    val language = currentLanguageTag()
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose { }
@@ -110,7 +97,7 @@ fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: Sett
         )
 
         SectionLabel(stringResource(R.string.language))
-        languages.forEach { (tag, flag, name) ->
+        appLanguages.forEach { (tag, flag, name) ->
             val on = tag == language
             Column {
                 Row(

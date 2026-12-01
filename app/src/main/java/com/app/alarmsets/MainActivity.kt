@@ -1,16 +1,12 @@
 package com.app.alarmsets
 
-import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +33,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavHostController
@@ -57,6 +53,7 @@ import com.app.alarmsets.ui.add.EditAlarmScreen
 import com.app.alarmsets.ui.common.AnimatedTabIcon
 import com.app.alarmsets.ui.common.TabIcon
 import com.app.alarmsets.ui.home.HomeScreen
+import com.app.alarmsets.ui.onboarding.OnboardingScreen
 import com.app.alarmsets.ui.settings.SettingsScreen
 import com.app.alarmsets.ui.status.StatusScreen
 import com.app.alarmsets.ui.theme.AlarmSetsTheme
@@ -69,6 +66,7 @@ import javax.inject.Inject
 private const val HOME = "home"
 private const val ADD = "add"
 private const val SETTINGS = "settings"
+private const val ONBOARDING = "onboarding"
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -76,22 +74,18 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var repository: AlarmRepository
     @Inject lateinit var settings: SettingsRepository
 
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // shortcut: se pide aquí hasta que exista la pantalla de primer uso (fase 5).
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
         setContent {
             val theme by settings.theme.collectAsStateWithLifecycle(initialValue = null)
-            AlarmSetsTheme(theme ?: return@setContent) { App() }
+            val onboarded by settings.onboarded.collectAsStateWithLifecycle(initialValue = null)
+            val ready = onboarded ?: return@setContent
+            // Se decide una vez: al terminar el primer uso, la navegación ya lo saca de ahí.
+            val start = rememberSaveable { if (ready) HOME else ONBOARDING }
+            AlarmSetsTheme(theme ?: return@setContent) { App(start) }
         }
     }
 
@@ -108,7 +102,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App() {
+private fun App(start: String) {
     val nav = rememberNavController()
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     Scaffold(
@@ -116,7 +110,16 @@ private fun App() {
         bottomBar = { if (route in listOf(HOME, ADD, SETTINGS)) BottomBar(route!!) { nav.goTab(it) } },
     ) { padding ->
         val m = Modifier.padding(padding)
-        NavHost(nav, startDestination = HOME) {
+        NavHost(nav, startDestination = start) {
+            composable(ONBOARDING) {
+                OnboardingScreen(
+                    onDone = { groupId ->
+                        nav.navigate(HOME) { popUpTo(ONBOARDING) { inclusive = true } }
+                        if (groupId != null) nav.navigate("editor?groupId=$groupId")
+                    },
+                    modifier = m,
+                )
+            }
             composable(HOME) {
                 HomeScreen(
                     onNewAlarm = { groupId -> nav.navigate("editor?groupId=${groupId ?: -1}") },

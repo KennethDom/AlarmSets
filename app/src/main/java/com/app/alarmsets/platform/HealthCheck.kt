@@ -1,5 +1,6 @@
 package com.app.alarmsets.platform
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.NotificationManager
@@ -72,6 +73,9 @@ class HealthCheck @Inject constructor(
         return if (request.resolveActivity(context.packageManager) != null) request
         else Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
     }
+
+    /** Permiso de notificaciones que se pide en pantalla (Android 13+), o null si no hace falta pedirlo. */
+    val notificationPermission: String? = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null
 
     /** La próxima alarma según Android, solo si es de AlarmSets. */
     fun nextSystemAlarmIsOurs(): Long? {

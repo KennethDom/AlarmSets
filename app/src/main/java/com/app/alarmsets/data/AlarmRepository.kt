@@ -61,7 +61,7 @@ class AlarmRepository @Inject constructor(
         return Alarm(
             id = 0, groupId = groupId, hour = minute / 60, minute = minute % 60,
             days = db.alarms().lastDays(groupId) ?: Days.WEEKDAYS, enabled = true, label = "",
-            dismissGameId = GameIds.DESIGN_DEFAULT, difficulty = Difficulty.NORMAL,
+            dismissGameId = settings.defaultGame.first(), difficulty = Difficulty.NORMAL,
             snoozeMinutes = 5, snoozeMax = 3, ringtone = null, vibrate = vibrate,
         )
     }

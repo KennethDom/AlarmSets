@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,6 +114,8 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
     val is24 = is24Hour()
     val p = LocalPalette.current
     val template by vm.template.collectAsStateWithLifecycle()
+    // El juego por defecto es el elegido en el primer uso.
+    LaunchedEffect(template == null) { template?.let { game = it.dismissGameId } }
 
     val times = rangeTimes(start, end, interval)
     val tooMany = times.size > MAX_RANGE_ALARMS

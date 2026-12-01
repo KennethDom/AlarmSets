@@ -25,11 +25,11 @@ data class Palette(
 
 val DarkPalette = Palette(
     // Negro neutro, sin tono rojizo (decisión del autor del 01-12-2026).
-    bg = Color(0xFF0E0E0F), card = Color(0xFF1B1B1D), raised = Color(0xFF262628),
+    bg = Color(0xFF0E0E0E), card = Color(0xFF1B1B1D), raised = Color(0xFF262628),
     outline = Color(0xFF48484B), divider = Color(0xFF333336),
     text = Color(0xFFEDEAE4), sub = Color(0xFFB5B0A8), muted = Color(0xFF8F8A82),
-    accent = Color(0xFFA6C49F), onAccent = Color(0xFF0E0E0F),
-    button = Color(0xFFEDEAE4), onButton = Color(0xFF0E0E0F),
+    accent = Color(0xFFA6C49F), onAccent = Color(0xFF0E0E0E),
+    button = Color(0xFFEDEAE4), onButton = Color(0xFF0E0E0E),
     amber = Color(0xFFE9A961), coral = Color(0xFFE58E72),
 )
 

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.app.alarmsets.engine.model.GameIds
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -26,14 +27,23 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
     val theme = store.data.map { p -> ThemeMode.entries.firstOrNull { it.name == p[THEME] } ?: ThemeMode.SYSTEM }
     /** Vibración de las alarmas nuevas (el tono por defecto siempre es el de alarma del teléfono). */
     val defaultVibrate = store.data.map { it[DEFAULT_VIBRATE] ?: true }
+    /** Juego para apagar las alarmas nuevas, elegido en el primer uso. */
+    val defaultGame = store.data.map { it[DEFAULT_GAME] ?: GameIds.DESIGN_DEFAULT }
+    val onboarded = store.data.map { it[ONBOARDED] ?: false }
 
     suspend fun dismissLowVolumeWarning() = store.edit { it[LOW_VOLUME_DISMISSED] = true }
     suspend fun setTheme(mode: ThemeMode) = store.edit { it[THEME] = mode.name }
     suspend fun setDefaultVibrate(on: Boolean) = store.edit { it[DEFAULT_VIBRATE] = on }
+    suspend fun finishOnboarding(game: String) = store.edit {
+        it[DEFAULT_GAME] = game
+        it[ONBOARDED] = true
+    }
 
     private companion object {
         val LOW_VOLUME_DISMISSED = booleanPreferencesKey("lowVolumeWarningDismissed")
         val THEME = stringPreferencesKey("theme")
         val DEFAULT_VIBRATE = booleanPreferencesKey("defaultVibrate")
+        val DEFAULT_GAME = stringPreferencesKey("defaultGame")
+        val ONBOARDED = booleanPreferencesKey("onboarded")
     }
 }
