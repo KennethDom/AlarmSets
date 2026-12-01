@@ -22,6 +22,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.app.alarmsets.R
+import com.app.alarmsets.engine.EngineLock
 import com.app.alarmsets.engine.RingSessionController
 import com.app.alarmsets.engine.Timeouts
 import com.app.alarmsets.engine.model.Alarm
@@ -48,6 +49,7 @@ import javax.inject.Inject
 class RingingService : Service() {
     @Inject lateinit var store: AlarmStore
     @Inject lateinit var controller: RingSessionController
+    @Inject lateinit var engineLock: EngineLock
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val syncLock = Mutex()
@@ -80,8 +82,11 @@ class RingingService : Service() {
     }
 
     private suspend fun sync() = syncLock.withLock {
-        val session = store.sessions().firstOrNull { it.isActive }
-        val alarm = session?.let { store.alarm(it.alarmId) }
+        // El controlador nos avisa dentro de su transacción: el lock espera a que se guarde, si no leemos la sesión vieja.
+        val (session, alarm) = engineLock.mutex.withLock {
+            val s = store.sessions().firstOrNull { it.isActive }
+            s to s?.let { store.alarm(it.alarmId) }
+        }
         if (session == null || alarm == null) {
             stopSelf()
             return@withLock
