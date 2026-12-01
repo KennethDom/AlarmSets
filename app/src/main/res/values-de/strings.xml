@@ -126,9 +126,7 @@
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
     <string name="language">Sprache</string>
-    <string name="lang_phone">Telefonsprache</string>
     <string name="sound">Ton</string>
-    <string name="alarm_tone">Weckton</string>
     <string name="alarms">Wecker</string>
     <string name="all_good">Alles in Ordnung</string>
     <string name="about">Über</string>

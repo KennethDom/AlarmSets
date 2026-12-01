@@ -132,9 +132,7 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="language">Language</string>
-    <string name="lang_phone">Phone language</string>
     <string name="sound">Sound</string>
-    <string name="alarm_tone">Alarm tone</string>
     <string name="alarms">Alarms</string>
     <string name="all_good">All good</string>
     <string name="about">About</string>

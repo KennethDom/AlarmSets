@@ -21,10 +21,6 @@ object AppLanguage {
     private fun prefs(context: Context) =
         context.createDeviceProtectedStorageContext().getSharedPreferences("language", Context.MODE_PRIVATE)
 
-    fun current(context: Context): String =
-        if (Build.VERSION.SDK_INT >= 33) context.getSystemService(LocaleManager::class.java).applicationLocales.toLanguageTags()
-        else prefs(context).getString(KEY, PHONE).orEmpty()
-
     fun set(activity: Activity, tag: String) {
         if (Build.VERSION.SDK_INT >= 33) {
             // El sistema vuelve a crear las pantallas solo.

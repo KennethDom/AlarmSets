@@ -17,6 +17,7 @@ import com.app.alarmsets.engine.model.RingSession
 import com.app.alarmsets.engine.shouldRing
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.ZonedDateTime
@@ -56,12 +57,12 @@ class AlarmRepository @Inject constructor(
     /** Valores por defecto de una alarma nueva (meta de 3 toques). */
     suspend fun newAlarm(groupId: Long?): Alarm {
         val minute = defaultNewAlarmMinute(ZonedDateTime.now(clock))
-        val (ringtone, vibrate) = settings.soundDefaults()
+        val vibrate = settings.defaultVibrate.first()
         return Alarm(
             id = 0, groupId = groupId, hour = minute / 60, minute = minute % 60,
             days = db.alarms().lastDays(groupId) ?: Days.WEEKDAYS, enabled = true, label = "",
             dismissGameId = GameIds.DESIGN_DEFAULT, difficulty = Difficulty.NORMAL,
-            snoozeMinutes = 5, snoozeMax = 3, ringtone = ringtone, vibrate = vibrate,
+            snoozeMinutes = 5, snoozeMax = 3, ringtone = null, vibrate = vibrate,
         )
     }
 

@@ -6,7 +6,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -35,6 +39,7 @@ private fun Palette.scheme(dark: Boolean) = (if (dark) darkColorScheme() else li
     inverseSurface = button, inverseOnSurface = onButton,
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlarmSetsTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
     val dark = when (mode) {
@@ -49,7 +54,12 @@ fun AlarmSetsTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -
         val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         activity?.enableEdgeToEdge(style, style)
     }
-    CompositionLocalProvider(LocalPalette provides palette) {
-        MaterialTheme(colorScheme = palette.scheme(dark), typography = Typography, content = content)
+    MaterialTheme(colorScheme = palette.scheme(dark), typography = Typography) {
+        // Al pulsar cualquier botón se ilumina en salvia, no en el gris de Material.
+        CompositionLocalProvider(
+            LocalPalette provides palette,
+            LocalRippleConfiguration provides RippleConfiguration(palette.accent, RippleAlpha(0.18f, 0.12f, 0.08f, 0.35f)),
+            content = content,
+        )
     }
 }

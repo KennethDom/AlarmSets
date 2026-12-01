@@ -126,9 +126,7 @@
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
     <string name="language">Langue</string>
-    <string name="lang_phone">Langue du téléphone</string>
     <string name="sound">Son</string>
-    <string name="alarm_tone">Sonnerie d\'alarme</string>
     <string name="alarms">Alarmes</string>
     <string name="all_good">Tout va bien</string>
     <string name="about">À propos</string>

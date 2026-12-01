@@ -64,7 +64,6 @@ import com.app.alarmsets.engine.shouldRing
 import com.app.alarmsets.platform.HealthCheck
 import com.app.alarmsets.platform.HealthItem
 import com.app.alarmsets.ui.common.LineIcons
-import com.app.alarmsets.ui.common.ScreenTitle
 import com.app.alarmsets.ui.common.daysSummary
 import com.app.alarmsets.ui.common.formatTime
 import com.app.alarmsets.ui.common.is24Hour
@@ -117,15 +116,16 @@ fun HomeScreen(
     var conflictList by remember { mutableStateOf<List<Alarm>?>(null) }
     var deleting by remember { mutableStateOf<Pair<Group, Int>?>(null) }
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
+    // La línea "Siguiente: …" y la hora en salvia se recalculan cada minuto y al volver a la app.
+    var now by remember { mutableStateOf(ZonedDateTime.now()) }
     LifecycleResumeEffect(Unit) {
         vm.refreshHealth()
+        now = ZonedDateTime.now()
         onPauseOrDispose { }
     }
-    // La línea "Siguiente: …" se recalcula cada minuto.
-    var now by remember { mutableStateOf(ZonedDateTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(60_000)
+            delay(60_000 - System.currentTimeMillis() % 60_000) // justo al cambiar el minuto
             now = ZonedDateTime.now()
         }
     }
@@ -146,10 +146,9 @@ fun HomeScreen(
         val data = home ?: return@Box
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item { ScreenTitle(stringResource(R.string.app_name)) }
             val shown = problems.filter { it.key != "volume" || !volumeDismissed }
             if (shown.isNotEmpty()) item { ProblemsCard(shown, onStatus, vm::dismissVolumeWarning) }
             if (data.groups.isEmpty() && data.ungrouped.isEmpty()) item { EmptyHint() }
@@ -209,8 +208,10 @@ private fun GroupCard(
     val p = LocalPalette.current
     val is24 = is24Hour()
     val off = group?.enabled == false
-    val ringing = alarms.filter { shouldRing(it, group) }
-    val next = ringing.mapNotNull { a -> nextTrigger(a, now)?.let { a to it } }.minByOrNull { it.second }
+    // Las horas van en el orden en que sonarán: la primera es la siguiente (en salvia); al sonar se va al final.
+    val upcoming = alarms.filter { shouldRing(it, group) }.mapNotNull { a -> nextTrigger(a, now)?.let { a to it } }.sortedBy { it.second }
+    val next = upcoming.firstOrNull()
+    val chips = upcoming.map { it.first } + alarms.filter { a -> upcoming.none { it.first.id == a.id } }
     val sameDays = alarms.map { it.days }.distinct().singleOrNull()
     val subtitle = listOfNotNull(
         sameDays?.let { daysSummary(it) } ?: stringResource(R.string.days_various).takeIf { alarms.isNotEmpty() },
@@ -243,7 +244,7 @@ private fun GroupCard(
                 Modifier.padding(top = 12.dp).alpha(if (off) 0.45f else 1f),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                alarms.take(3).forEach { a ->
+                chips.take(3).forEach { a ->
                     val isNext = a.id == next?.first?.id
                     Text(
                         formatTime(a.hour, a.minute, is24),

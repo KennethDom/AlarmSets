@@ -17,7 +17,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -26,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -43,14 +43,11 @@ import com.app.alarmsets.data.SettingsRepository
 import com.app.alarmsets.data.ThemeMode
 import com.app.alarmsets.platform.AppLanguage
 import com.app.alarmsets.platform.HealthCheck
-import com.app.alarmsets.ui.common.LineIcons
 import com.app.alarmsets.ui.common.OptionRow
 import com.app.alarmsets.ui.common.ScreenTitle
 import com.app.alarmsets.ui.common.SectionLabel
 import com.app.alarmsets.ui.common.Segmented
 import com.app.alarmsets.ui.common.SwitchRow
-import com.app.alarmsets.ui.common.rememberTonePicker
-import com.app.alarmsets.ui.common.toneName
 import com.app.alarmsets.ui.theme.LocalPalette
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,7 +62,6 @@ class SettingsViewModel @Inject constructor(
     private val health: HealthCheck,
 ) : ViewModel() {
     val theme = settings.theme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
-    val tone = settings.defaultRingtone.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val vibrate = settings.defaultVibrate.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val problemCount = MutableStateFlow(0)
 
@@ -74,13 +70,14 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { settings.setTheme(mode) }
-    fun setTone(uri: String?) = viewModelScope.launch { settings.setDefaultRingtone(uri) }
     fun setVibrate(on: Boolean) = viewModelScope.launch { settings.setDefaultVibrate(on) }
 }
 
-/** Idiomas de la app: etiqueta del idioma, bandera y nombre en su propio idioma. "" = el del teléfono. */
+/**
+ * Idiomas de la app: etiqueta, bandera y nombre en su propio idioma. Sin elegir, la app usa el del teléfono
+ * (o inglés si no es ninguno de estos), y ese es el que aparece marcado.
+ */
 private val languages = listOf(
-    Triple(AppLanguage.PHONE, null, null),
     Triple("es", "🇲🇽", R.string.lang_es),
     Triple("en", "🇺🇸", R.string.lang_en),
     Triple("pt-BR", "🇧🇷", R.string.lang_pt),
@@ -91,13 +88,13 @@ private val languages = listOf(
 @Composable
 fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: SettingsViewModel = hiltViewModel()) {
     val theme by vm.theme.collectAsStateWithLifecycle()
-    val tone by vm.tone.collectAsStateWithLifecycle()
     val vibrate by vm.vibrate.collectAsStateWithLifecycle()
     val problems by vm.problemCount.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val p = LocalPalette.current
-    val pickTone = rememberTonePicker(vm::setTone)
-    val language = remember { AppLanguage.current(context).takeIf { t -> languages.any { it.first == t } } ?: AppLanguage.PHONE }
+    val language = LocalConfiguration.current.locales[0].language.let { lang ->
+        languages.firstOrNull { it.first.substringBefore('-') == lang }?.first ?: "en"
+    }
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose { }
@@ -123,12 +120,9 @@ fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: Sett
                         .selectable(on, role = Role.RadioButton) { if (!on) AppLanguage.set(context as Activity, tag) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) {
-                        if (flag == null) Icon(LineIcons.Globe, null, Modifier.size(20.dp))
-                        else Text(flag, fontSize = 18.sp, textAlign = TextAlign.Center)
-                    }
+                    Text(flag, Modifier.width(22.dp), fontSize = 18.sp, textAlign = TextAlign.Center)
                     Spacer(Modifier.width(10.dp))
-                    Text(stringResource(name ?: R.string.lang_phone), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(name), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     RadioButton(selected = on, onClick = null)
                 }
                 HorizontalDivider(color = p.divider)
@@ -136,7 +130,6 @@ fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: Sett
         }
 
         SectionLabel(stringResource(R.string.sound))
-        OptionRow(stringResource(R.string.alarm_tone), toneName(tone), { pickTone(tone) }, leading = { Icon(LineIcons.Bell, null, Modifier.size(20.dp)) })
         SwitchRow(stringResource(R.string.vibrate), vibrate, vm::setVibrate)
 
         SectionLabel(stringResource(R.string.alarms))

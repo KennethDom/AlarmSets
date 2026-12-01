@@ -23,14 +23,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -53,7 +54,8 @@ import com.app.alarmsets.platform.Actions
 import com.app.alarmsets.platform.AppLanguage
 import com.app.alarmsets.ui.add.AddScreen
 import com.app.alarmsets.ui.add.EditAlarmScreen
-import com.app.alarmsets.ui.common.LineIcons
+import com.app.alarmsets.ui.common.AnimatedTabIcon
+import com.app.alarmsets.ui.common.TabIcon
 import com.app.alarmsets.ui.home.HomeScreen
 import com.app.alarmsets.ui.settings.SettingsScreen
 import com.app.alarmsets.ui.status.StatusScreen
@@ -150,30 +152,31 @@ private fun BottomBar(selected: String, onSelect: (String) -> Unit) {
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.matchParentSize().padding(top = 24.dp).background(p.card)) { HorizontalDivider(color = p.divider) }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 8.dp, end = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
-            NavItem(LineIcons.Home, stringResource(R.string.tab_home), selected == HOME) { onSelect(HOME) }
-            NavItem(LineIcons.Plus, stringResource(R.string.tab_add), selected == ADD, big = true) { onSelect(ADD) }
-            NavItem(LineIcons.Gear, stringResource(R.string.tab_settings), selected == SETTINGS) { onSelect(SETTINGS) }
+            NavItem(TabIcon.HOME, stringResource(R.string.tab_home), selected == HOME) { onSelect(HOME) }
+            NavItem(TabIcon.ADD, stringResource(R.string.tab_add), selected == ADD, big = true) { onSelect(ADD) }
+            NavItem(TabIcon.SETTINGS, stringResource(R.string.tab_settings), selected == SETTINGS) { onSelect(SETTINGS) }
         }
     }
 }
 
 @Composable
-private fun RowScope.NavItem(icon: ImageVector, label: String, selected: Boolean, big: Boolean = false, onClick: () -> Unit) {
+private fun RowScope.NavItem(icon: TabIcon, label: String, selected: Boolean, big: Boolean = false, onClick: () -> Unit) {
     val p = LocalPalette.current
+    var taps by remember { mutableIntStateOf(0) }
     Column(
-        Modifier.weight(1f).selectable(selected, role = Role.Tab, onClick = onClick).padding(top = 6.dp),
+        Modifier.weight(1f).selectable(selected, role = Role.Tab) { taps++; onClick() }.padding(top = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (big) {
             // Anillo del color de la barra alrededor del círculo, como en la maqueta.
             Box(Modifier.size(66.dp).background(p.card, CircleShape), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(54.dp).background(p.accent, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(icon, null, Modifier.size(24.dp), tint = p.onAccent)
+                    AnimatedTabIcon(icon, taps, p.onAccent, Modifier.size(24.dp))
                 }
             }
         } else {
             Box(Modifier.size(38.dp).background(if (selected) p.accent else p.card, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(icon, null, Modifier.size(22.dp), tint = if (selected) p.onAccent else p.muted)
+                AnimatedTabIcon(icon, taps, if (selected) p.onAccent else p.muted, Modifier.size(22.dp))
             }
         }
         Text(label, Modifier.padding(top = 2.dp), color = if (selected) p.accent else p.muted, fontSize = 12.sp)
