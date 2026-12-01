@@ -3,6 +3,7 @@ package com.app.alarmsets.ui.theme
 import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -11,7 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
+
 import com.app.alarmsets.data.ThemeMode
 
 /**
@@ -43,7 +44,7 @@ fun AlarmSetsTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -
     }
     val palette = if (dark) DarkPalette else LightPalette
     // Iconos de la barra de estado claros u oscuros según el tema elegido, no el del teléfono.
-    val activity = LocalContext.current as? ComponentActivity
+    val activity = LocalActivity.current as? ComponentActivity
     LaunchedEffect(dark) {
         val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         activity?.enableEdgeToEdge(style, style)
