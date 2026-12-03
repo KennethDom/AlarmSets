@@ -44,6 +44,54 @@ class GamesLogicTest {
         assertFalse(TicTacToeAi.wins(forced, x))
     }
 
+    @Test fun aiNeverWinsAndGoodPlayerWinsWithinFourGames() {
+        Difficulty.entries.forEach { start ->
+            val random = Random(42)
+            repeat(1000) { session ->
+                val games = gamesUntilWin(start, random)
+                assertTrue("$start sesión $session: $games partidas", games <= 4)
+            }
+        }
+    }
+
+    /** Juega como TicTacToeGame: tras 2 empates seguidos la partida siguiente baja un nivel. */
+    private fun gamesUntilWin(start: Difficulty, random: Random): Int {
+        var level = start
+        var draws = 0
+        for (game in 1..20) {
+            val board = MutableList<Char?>(9) { null }
+            while (true) {
+                board[goodMove(board)] = TicTacToeAi.USER
+                if (TicTacToeAi.wins(board, TicTacToeAi.USER)) return game
+                TicTacToeAi.move(board, level, random)?.let { board[it] = TicTacToeAi.AI }
+                assertFalse("la IA ganó", TicTacToeAi.wins(board, TicTacToeAi.AI))
+                if (board.all { it != null }) break
+            }
+            if (++draws >= 2) {
+                level = level.easier() ?: level
+                draws = 0
+            }
+        }
+        return Int.MAX_VALUE
+    }
+
+    /** Un jugador que juega bien: gana si puede; si no, la casilla que le deja más líneas a una de ganar. */
+    private fun goodMove(board: List<Char?>): Int {
+        val free = board.indices.filter { board[it] == null }
+        fun after(i: Int) = board.toMutableList().also { it[i] = TicTacToeAi.USER }
+        free.firstOrNull { TicTacToeAi.wins(after(it), TicTacToeAi.USER) }?.let { return it }
+        return free.maxBy { i ->
+            val next = after(i)
+            free.count { j -> j != i && TicTacToeAi.wins(next.toMutableList().also { it[j] = TicTacToeAi.USER }, TicTacToeAi.USER) }
+        }
+    }
+
+    @Test fun balloonCountPerDifficulty() {
+        assertEquals(3, BalloonSpawner.count(Difficulty.EASY))
+        assertEquals(6, BalloonSpawner.count(Difficulty.NORMAL))
+        assertEquals(10, BalloonSpawner.count(Difficulty.HARD))
+    }
+
     @Test fun balloonsDoNotOverlap() {
         Difficulty.entries.forEach { d ->
             repeat(50) { seed ->
