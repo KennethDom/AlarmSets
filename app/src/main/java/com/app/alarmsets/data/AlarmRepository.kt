@@ -15,10 +15,12 @@ import com.app.alarmsets.engine.model.Group
 import com.app.alarmsets.engine.model.Reason
 import com.app.alarmsets.engine.model.RingSession
 import com.app.alarmsets.engine.shouldRing
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.ZonedDateTime
 import javax.inject.Inject
@@ -74,58 +76,57 @@ class AlarmRepository @Inject constructor(
         return candidates.flatMap { conflicts(it, existing, groups, now) }.distinctBy { it.id }
     }
 
+    /**
+     * Escribe y reconcilia sin que salir de la pantalla (que cancela su scope) corte entre los dos pasos:
+     * si no, el interruptor diría "encendida" pero Android nunca recibiría la alarma.
+     */
+    private suspend fun change(reason: Reason = Reason.DATA_CHANGED, write: suspend () -> Unit) =
+        withContext(NonCancellable) {
+            write()
+            reconciler.reconcile(reason)
+        }
+
     /** Guarda una alarma nueva o editada. Devuelve false si se llegó al tope de alarmas. */
     suspend fun saveAlarm(alarm: Alarm): Boolean {
         if (alarm.id == 0L && alarmCount() >= MAX_ALARMS) return false
-        db.alarms().upsert(alarm.toEntity())
-        reconciler.reconcile(Reason.DATA_CHANGED)
+        change { db.alarms().upsert(alarm.toEntity()) }
         return true
     }
 
     /** Crea el grupo y sus alarmas en una sola transacción. Devuelve false si se pasaría del tope. */
     suspend fun createGroup(name: String, icon: String, alarms: List<Alarm>): Boolean {
         if (alarmCount() + alarms.size > MAX_ALARMS) return false
-        db.withTransaction {
-            val id = db.groups().insert(GroupEntity(name = name, enabled = true, createdAt = clock.millis(), icon = icon))
-            db.alarms().insertAll(alarms.map { it.copy(id = 0, groupId = id).toEntity() })
+        change {
+            db.withTransaction {
+                val id = db.groups().insert(GroupEntity(name = name, enabled = true, createdAt = clock.millis(), icon = icon))
+                db.alarms().insertAll(alarms.map { it.copy(id = 0, groupId = id).toEntity() })
+            }
         }
-        reconciler.reconcile(Reason.DATA_CHANGED)
         return true
     }
 
     /** Al encender un grupo devuelve las alarmas de otros grupos que chocan con las suyas (el grupo se enciende igual). */
     suspend fun setGroupEnabled(id: Long, enabled: Boolean): List<Alarm> {
-        db.groups().setEnabled(id, enabled)
-        reconciler.reconcile(Reason.DATA_CHANGED)
+        change { db.groups().setEnabled(id, enabled) }
         if (!enabled) return emptyList()
         val group = db.groups().get(id)?.toModel()
         val own = db.alarms().all().map { it.toModel() }.filter { it.groupId == id && shouldRing(it, group) }
         return conflictsFor(own)
     }
 
-    suspend fun setAlarmEnabled(id: Long, enabled: Boolean) {
-        db.alarms().setEnabled(id, enabled)
-        reconciler.reconcile(Reason.DATA_CHANGED)
-    }
+    suspend fun setAlarmEnabled(id: Long, enabled: Boolean) = change { db.alarms().setEnabled(id, enabled) }
 
-    suspend fun deleteAlarm(id: Long) {
-        db.alarms().delete(id)
-        reconciler.reconcile(Reason.DATA_CHANGED)
-    }
+    suspend fun deleteAlarm(id: Long) = change { db.alarms().delete(id) }
 
     /** Borra el grupo y, en cascada, sus alarmas. */
-    suspend fun deleteGroup(id: Long) {
-        db.groups().delete(id)
-        reconciler.reconcile(Reason.DATA_CHANGED)
-    }
+    suspend fun deleteGroup(id: Long) = change { db.groups().delete(id) }
 
     suspend fun hasAlarms() = db.alarms().count() > 0
 
     /** Tras restaurar una copia: lo que no sirve en otro teléfono se borra. */
-    suspend fun clearAfterRestore() {
+    suspend fun clearAfterRestore() = change(Reason.RESTORED) {
         db.sessions().clear()
         db.scheduled().clear()
         db.events().clear()
-        reconciler.reconcile(Reason.RESTORED)
     }
 }

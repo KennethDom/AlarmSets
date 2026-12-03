@@ -40,8 +40,11 @@ class RoomAlarmStore @Inject constructor(
     override suspend fun replaceScheduledIds(ids: List<ScheduledId>) =
         db.scheduled().replace(ids.map { ScheduledIdEntity(it.alarmId, it.at, it.firedAt) })
     override suspend fun markFired(alarmId: Long, at: Long) = db.scheduled().markFired(alarmId, at)
-    override suspend fun log(type: String, alarmId: Long?, reason: String) =
-        db.events().add(EventLogEntity(at = clock.millis(), type = type, alarmId = alarmId, reason = reason, permissions = permissions.describe()))
+    // Leer los permisos es solo diagnóstico: si falla, no puede revertir la transacción de la alarma.
+    override suspend fun log(type: String, alarmId: Long?, reason: String) {
+        val snapshot = runCatching { permissions.describe() }.getOrDefault("desconocido")
+        db.events().add(EventLogEntity(at = clock.millis(), type = type, alarmId = alarmId, reason = reason, permissions = snapshot))
+    }
 }
 
 fun GroupEntity.toModel() = Group(id, name, enabled, createdAt, icon)

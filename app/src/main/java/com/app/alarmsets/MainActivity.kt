@@ -22,8 +22,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -76,8 +78,12 @@ class MainActivity : ComponentActivity() {
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
+    /** La notificación "no sonó" pidió abrir la pantalla de estado. */
+    private var openStatus by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openStatus = intent.getBooleanExtra(Actions.EXTRA_OPEN_STATUS, false)
         enableEdgeToEdge()
         setContent {
             val theme by settings.theme.collectAsStateWithLifecycle(initialValue = null)
@@ -85,8 +91,15 @@ class MainActivity : ComponentActivity() {
             val ready = onboarded ?: return@setContent
             // Se decide una vez: al terminar el primer uso, la navegación ya lo saca de ahí.
             val start = rememberSaveable { if (ready) HOME else ONBOARDING }
-            AlarmSetsTheme(theme ?: return@setContent) { App(start) }
+            AlarmSetsTheme(theme ?: return@setContent) {
+                App(start, openStatus = openStatus && start == HOME, onStatusOpened = { openStatus = false })
+            }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(Actions.EXTRA_OPEN_STATUS, false)) openStatus = true
     }
 
     override fun onStart() {
@@ -102,8 +115,14 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App(start: String) {
+private fun App(start: String, openStatus: Boolean, onStatusOpened: () -> Unit) {
     val nav = rememberNavController()
+    if (openStatus) {
+        LaunchedEffect(Unit) {
+            nav.navigate("status") { launchSingleTop = true }
+            onStatusOpened()
+        }
+    }
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     Scaffold(
         containerColor = LocalPalette.current.bg,

@@ -16,6 +16,9 @@ object Actions {
     const val EXTRA_ALARM_ID = "alarmId"
     /** Se abre por nombre de clase para que `platform/` no importe `ui/`. */
     const val RING_ACTIVITY = "com.app.alarmsets.ui.ring.RingActivity"
+    const val MAIN_ACTIVITY = "com.app.alarmsets.MainActivity"
+    /** Abre la pantalla de estado (la guía de batería) desde la notificación "no sonó". */
+    const val EXTRA_OPEN_STATUS = "openStatus"
 }
 
 @Singleton

@@ -3,7 +3,9 @@ package com.app.alarmsets.platform
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -39,9 +41,11 @@ class AndroidRingOutput @Inject constructor(
 
     override fun notifyMissed(alarmId: Long, at: Long) {
         val time = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(at))
-        val open = PendingIntent.getActivity(
-            context, 0, context.packageManager.getLaunchIntentForPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE,
-        )
+        // Por nombre de clase: antes del primer desbloqueo getLaunchIntentForPackage devuelve null y la app se caía.
+        val status = Intent().setComponent(ComponentName(context.packageName, Actions.MAIN_ACTIVITY))
+            .putExtra(Actions.EXTRA_OPEN_STATUS, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val open = PendingIntent.getActivity(context, 0, status, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(context, Notifications.CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_stat_alarm)
             .setContentTitle(AppLanguage.wrap(context).getString(R.string.missed_title, time))
