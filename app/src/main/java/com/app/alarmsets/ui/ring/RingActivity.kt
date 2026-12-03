@@ -27,10 +27,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +79,7 @@ import com.app.alarmsets.ui.theme.LocalPalette
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -85,6 +89,7 @@ import kotlin.random.Random
 
 // shortcut: hasta la fase 4 no hay diseños; se usa siempre el gesto del diseño base.
 private const val BASE_DESIGN_GESTURE = "gesture_slide"
+private const val FIRST_SESSION_WAIT_MS = 2_000L
 
 sealed interface RingUi {
     data object Loading : RingUi
@@ -143,13 +148,21 @@ class RingActivity : ComponentActivity() {
 @Composable
 private fun RingScreen(onDone: () -> Unit, vm: RingViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    var seenActive by remember { mutableStateOf(false) }
     // Surface da el color del texto (sin ella, el texto sin color propio sale negro).
     Surface(Modifier.fillMaxSize(), color = LocalPalette.current.bg) {
         Box(Modifier.fillMaxSize().systemBarsPadding()) {
         when (val state = ui) {
             RingUi.Loading -> Unit
-            RingUi.Done -> LaunchedEffect(Unit) { onDone() }
-            is RingUi.Active -> Ringing(state.session, state.alarm, state.title, vm)
+            // La pantalla puede abrir antes de que se guarde la sesión: un primer "nada suena" espera un poco antes de cerrar.
+            RingUi.Done -> LaunchedEffect(Unit) {
+                if (!seenActive) delay(FIRST_SESSION_WAIT_MS)
+                onDone()
+            }
+            is RingUi.Active -> {
+                SideEffect { seenActive = true }
+                Ringing(state.session, state.alarm, state.title, vm)
+            }
         }
         }
     }

@@ -30,6 +30,7 @@ import com.app.alarmsets.engine.model.RingState
 import com.app.alarmsets.engine.ports.AlarmStore
 import com.app.alarmsets.engine.ports.EventType
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,6 +40,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -55,6 +57,9 @@ class RingingService : Service() {
     private val syncLock = Mutex()
     private var player: MediaPlayer? = null
     private var playingId: Long? = null
+    private var volume = 1f
+    /** Tiempo que la alarma lleva en pausa por una llamada; tiene tope para que nunca quede callada. */
+    private var callPausedMs = 0L
     private var timerKey: Any? = null
     private var timerAlarm: Long? = null
     private var timerEndsAt = 0L
@@ -79,27 +84,29 @@ class RingingService : Service() {
             this, NOTIFICATION_ID, notification(),
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED else 0,
         )
-        scope.launch { sync() }
+        scope.launch { sync(startId) }
         return START_NOT_STICKY // si Android lo mata, el vigilante lo recupera
     }
 
-    private suspend fun sync() = syncLock.withLock {
+    private suspend fun sync(startId: Int) = syncLock.withLock {
         // El controlador nos avisa dentro de su transacción: el lock espera a que se guarde, si no leemos la sesión vieja.
         val (session, alarm) = engineLock.mutex.withLock {
             val s = store.sessions().firstOrNull { it.isActive }
             s to s?.let { store.alarm(it.alarmId) }
         }
         if (session == null || alarm == null) {
-            stopSelf()
+            // Con startId: si otra alarma empezó mientras leíamos, llegó una orden nueva y el servicio sigue vivo.
+            stopSelf(startId)
             return@withLock
         }
         activeAlarmId = alarm.id
+        volume = Timeouts.volume(session)
         if (playingId != alarm.id) {
             stopSound()
-            startSound(alarm)
+            callPausedMs = 0
             playingId = alarm.id
+            startSound(alarm)
         }
-        val volume = Timeouts.volume(session)
         player?.setVolume(volume, volume)
 
         val key = Triple(alarm.id, session.state, session.timeoutCount)
@@ -118,40 +125,91 @@ class RingingService : Service() {
     private suspend fun tick() {
         while (scope.isActive) {
             delay(1_000)
-            val inCall = audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
-            player?.let { if (inCall && it.isPlaying) it.pause() else if (!inCall && !it.isPlaying) it.start() }
-            val id = timerAlarm ?: continue
-            if (inCall) {
-                timerEndsAt += 1_000
-                store.setTimer(id, timerEndsAt)
-            } else if (SystemClock.elapsedRealtime() >= timerEndsAt) {
-                timerAlarm = null
+            // Un fallo en un segundo (reproductor roto, base de datos) no cierra la app mientras suena: se reintenta.
+            runSteps(listOf { tickOnce() }) { e -> store.log(EventType.FAILED, playingId, "servicio: $e") }
+        }
+    }
+
+    private suspend fun tickOnce() {
+        // Solo una llamada telefónica real, y con tope: una app que deje el audio en "comunicación" no puede callarla.
+        val inCall = audio.mode == AudioManager.MODE_IN_CALL && callPausedMs < MAX_CALL_PAUSE_MS
+        if (inCall) callPausedMs += 1_000
+        player?.let { if (inCall && it.isPlaying) it.pause() else if (!inCall && !it.isPlaying) it.start() }
+        val id = timerAlarm ?: return
+        if (inCall) {
+            timerEndsAt += 1_000
+            store.setTimer(id, timerEndsAt)
+        } else if (SystemClock.elapsedRealtime() >= timerEndsAt) {
+            // Se borra antes: mientras onTimeout espera, sync puede armar el temporizador del juego siguiente.
+            timerAlarm = null
+            try {
                 controller.onTimeout(id)
+            } catch (e: Exception) {
+                if (timerAlarm == null) timerAlarm = id // falló: el siguiente segundo lo reintenta
+                throw e
             }
         }
     }
 
-    /** D4: tono elegido → tono por defecto → tono de respaldo incluido en la app. */
+    /** D4: tono elegido → tono por defecto → tono de respaldo incluido en la app. Se prepara fuera del hilo principal. */
     private suspend fun startSound(alarm: Alarm) {
         val sources = listOfNotNull(
             alarm.ringtone?.let(Uri::parse),
             RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
         )
-        player = sources.firstNotNullOfOrNull { uri -> newPlayer { setDataSource(this@RingingService, uri) } }
-            ?: newPlayer {
-                resources.openRawResourceFd(R.raw.fallback_alarm).use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
-            }.also { store.log(EventType.FAILED, alarm.id, "el tono no estaba disponible; sonó el de respaldo") }
+        player = prepareOffMain {
+            sources.firstNotNullOfOrNull { uri -> newPlayer { setDataSource(this@RingingService, uri) } }
+        } ?: fallbackPlayer(alarm.id, "el tono no estaba disponible; sonó el de respaldo")
         if (alarm.vibrate) vibrate()
     }
 
+    private suspend fun fallbackPlayer(alarmId: Long, reason: String): MediaPlayer? {
+        store.log(EventType.FAILED, alarmId, reason)
+        return prepareOffMain {
+            newPlayer {
+                resources.openRawResourceFd(R.raw.fallback_alarm).use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+            }
+        }
+    }
+
+    /** Si el servicio se cerró mientras se preparaba, suelta el reproductor: si no, quedaría sonando sin dueño. */
+    private suspend fun prepareOffMain(make: () -> MediaPlayer?): MediaPlayer? {
+        var made: MediaPlayer? = null
+        try {
+            withContext(Dispatchers.IO) { made = make() }
+        } catch (e: CancellationException) {
+            made?.release()
+            throw e
+        }
+        return made
+    }
+
+    /** El reproductor se rompió a mitad (por ejemplo, se reinició el audio del sistema): sigue con el tono de respaldo. */
+    private suspend fun onPlayerError(broken: MediaPlayer, what: Int) = syncLock.withLock {
+        if (broken !== player) return@withLock
+        val id = playingId ?: return@withLock
+        broken.release()
+        player = null
+        delay(ERROR_RETRY_MS) // si el respaldo también falla, no se reintenta en un bucle sin pausa
+        if (playingId != id) return@withLock
+        player = fallbackPlayer(id, "el reproductor falló ($what); sonó el de respaldo")
+        player?.setVolume(volume, volume)
+    }
+
+    /** Se llama en un hilo de fondo: `prepare()` puede tardar con un tono lento de leer. */
     private fun newPlayer(source: MediaPlayer.() -> Unit): MediaPlayer? {
         val p = MediaPlayer()
         return try {
             p.setAudioAttributes(ALARM_AUDIO)
             p.source()
             p.isLooping = true
+            p.setOnErrorListener { broken, what, _ ->
+                scope.launch { onPlayerError(broken, what) }
+                true
+            }
             p.prepare()
+            p.setVolume(volume, volume)
             p.start()
             p
         } catch (e: Exception) {
@@ -207,6 +265,8 @@ class RingingService : Service() {
 
     companion object {
         private const val NOTIFICATION_ID = 1
+        private const val MAX_CALL_PAUSE_MS = 15 * 60_000L
+        private const val ERROR_RETRY_MS = 1_000L
         private val ALARM_AUDIO = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
