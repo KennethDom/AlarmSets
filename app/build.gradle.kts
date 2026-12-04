@@ -81,4 +81,8 @@ dependencies {
     androidTestImplementation(libs.androidx.room.testing)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    constraints {
+        // room-testing needs 1.8.1, and the test classpath is locked to the app's versions
+        implementation(libs.kotlinx.serialization.core)
+    }
 }
