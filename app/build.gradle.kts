@@ -38,6 +38,10 @@ android {
     buildFeatures {
         compose = true
     }
+    // Robolectric: las pruebas de platform/ leen el manifiesto y los textos
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
     // El idioma se elige dentro de la app: Play no debe quitar del paquete los idiomas que no son los del teléfono.
     bundle {
         language {
@@ -74,6 +78,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.konsist)
+    testImplementation(libs.robolectric)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

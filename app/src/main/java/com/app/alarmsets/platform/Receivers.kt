@@ -81,15 +81,18 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 }
 
+/** Las acciones del filtro de [SystemEventsReceiver] en el manifiesto; cualquier otra se ignora. */
+internal fun reasonFor(action: String?): Reason? = when (action) {
+    Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_LOCKED_BOOT_COMPLETED -> Reason.BOOT
+    Intent.ACTION_MY_PACKAGE_REPLACED -> Reason.APP_UPDATED
+    Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> Reason.TIME_CHANGED
+    AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> Reason.PERMISSION_CHANGED
+    else -> null
+}
+
 class SystemEventsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val reason = when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_LOCKED_BOOT_COMPLETED -> Reason.BOOT
-            Intent.ACTION_MY_PACKAGE_REPLACED -> Reason.APP_UPDATED
-            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> Reason.TIME_CHANGED
-            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> Reason.PERMISSION_CHANGED
-            else -> return
-        }
+        val reason = reasonFor(intent.action) ?: return
         runAsync(
             context, null,
             { if (reason == Reason.BOOT) controller().onBoot() },
