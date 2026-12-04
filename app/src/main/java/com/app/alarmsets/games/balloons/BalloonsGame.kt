@@ -42,6 +42,7 @@ import com.app.alarmsets.R
 import com.app.alarmsets.engine.model.Difficulty
 import com.app.alarmsets.engine.model.GameIds
 import com.app.alarmsets.games.DismissGame
+import com.app.alarmsets.ui.theme.BalloonShine
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
@@ -129,7 +130,7 @@ private fun BalloonView(color: Color, popping: Boolean, label: String, modifier:
         }
         Canvas(Modifier.size(BALLOON_W, BALLOON_H)) {
             drawOval(color)
-            drawOval(Color.White.copy(alpha = 0.3f), topLeft = Offset(10.dp.toPx(), 9.dp.toPx()), size = Size(10.dp.toPx(), 16.dp.toPx()))
+            drawOval(BalloonShine, topLeft = Offset(10.dp.toPx(), 9.dp.toPx()), size = Size(10.dp.toPx(), 16.dp.toPx()))
         }
     }
 }

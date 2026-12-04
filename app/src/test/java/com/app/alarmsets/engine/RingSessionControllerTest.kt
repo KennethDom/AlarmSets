@@ -162,6 +162,7 @@ class RingSessionControllerTest {
         c.onBoot()
         assertNull(state(1))
         assertEquals(1, w.output.missed.size)
+        assertEquals("la de una sola vez se apaga", false, w.store.alarms[1]?.enabled)
     }
 
     @Test fun bootKeepsFutureSnooze() = runTest {

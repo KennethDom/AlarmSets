@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.alarmsets.R
 import com.app.alarmsets.data.AlarmRepository
 import com.app.alarmsets.data.SettingsRepository
@@ -105,28 +106,35 @@ class OnboardingViewModel @Inject constructor(
         groups.forEach { (name, icon) -> repository.createGroup(name, icon, emptyList()) }
 
     suspend fun finish(game: String) = settings.finishOnboarding(game)
+
+    val permissionsOnly = settings.permissionsOnly
+    suspend fun finishPermissionsOnly() = settings.finishPermissionsOnly()
 }
 
 private const val USE_SCHOOL = 0
 private const val USE_WORK = 1
 private const val USE_BOTH = 2
 private const val USE_NONE = -1
+private const val FIRST_PERMISSION_PAGE = 4
 private val onboardingGames = listOf(GameIds.DESIGN_DEFAULT, GameIds.MATH, GameIds.TICTACTOE, GameIds.BALLOONS, GameIds.HOLD)
 
 /**
  * Primer uso: bienvenida, idioma, uso, juego y un permiso por pantalla. Sin alarmas: solo crea los grupos vacíos.
+ * Tras restaurar una copia solo muestra los permisos.
  * Sale en el idioma del teléfono hasta que se elige otro.
  */
 @Composable
 fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier, vm: OnboardingViewModel = hiltViewModel()) {
-    var step by rememberSaveable { mutableIntStateOf(0) }
+    val permissionsOnly = vm.permissionsOnly.collectAsStateWithLifecycle(initialValue = null).value ?: return
+    val first = if (permissionsOnly) FIRST_PERMISSION_PAGE else 0
+    var step by rememberSaveable { mutableIntStateOf(first) }
     var use by rememberSaveable { mutableIntStateOf(USE_SCHOOL) }
     var game by rememberSaveable { mutableIntStateOf(0) }
     var finishing by remember { mutableStateOf(false) }
     val language = currentLanguageTag()
     // Se vuelven a leer al cambiar de idioma para que sus textos también cambien.
     val permissions = remember(language) { vm.missingPermissions() }
-    val total = 4 + permissions.size
+    val total = FIRST_PERMISSION_PAGE + permissions.size
     val scope = rememberCoroutineScope()
     val schoolName = stringResource(R.string.ob_school)
     val workName = stringResource(R.string.ob_work)
@@ -135,6 +143,11 @@ fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier, vm: Onbo
         if (finishing) return
         finishing = true
         scope.launch {
+            if (permissionsOnly) {
+                vm.finishPermissionsOnly()
+                onDone()
+                return@launch
+            }
             val groups = when (use) {
                 USE_SCHOOL -> listOf(schoolName to "book")
                 USE_WORK -> listOf(workName to "brief")
@@ -147,13 +160,17 @@ fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier, vm: Onbo
         }
     }
     val next: () -> Unit = { if (step == total - 1) finish() else step++ }
-    val back: (() -> Unit)? = if (step > 0) ({ step-- }) else null
+    val back: (() -> Unit)? = if (step > first) ({ step-- }) else null
     val nextLabel = stringResource(if (step == total - 1) R.string.ob_finish else R.string.ob_next)
 
-    BackHandler(enabled = step > 0) { step-- }
+    BackHandler(enabled = step > first) { step-- }
+    if (step >= total) { // tras restaurar, sin permisos que pedir
+        LaunchedEffect(Unit) { finish() }
+        return
+    }
 
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp)) {
-        StepDots(step, total)
+        StepDots(step - first, total - first)
         // Siguiente desliza hacia la izquierda y Anterior hacia la derecha; al cambiar de idioma solo se funde.
         AnimatedContent(
             targetState = step to language,
@@ -177,7 +194,7 @@ fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier, vm: Onbo
                     GamePicker(game) { game = it }
                 }
                 else -> {
-                    val item = permissions[page - 4]
+                    val item = permissions[page - FIRST_PERMISSION_PAGE]
                     PermissionPage(item, vm.health.notificationPermission, { vm.health.items().any { it.key == item.key && it.ok } }, onNext = next, onBack = back)
                 }
             }

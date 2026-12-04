@@ -71,9 +71,8 @@ class RingSessionController @Inject constructor(
 
     suspend fun onSolved(alarmId: Long) = locked {
         val s = store.session(alarmId)?.takeIf { it.isActive } ?: return@locked
-        val alarm = store.alarm(alarmId)
         store.log(EventType.DISMISSED, alarmId, "")
-        if (alarm != null && alarm.days == 0) store.setAlarmEnabled(alarmId, false) // regla 7
+        store.turnOffIfOneShot(alarmId)
         endActive(s.alarmId)
     }
 
@@ -134,6 +133,7 @@ class RingSessionController @Inject constructor(
                 store.deleteSession(s.alarmId)
                 store.log(EventType.MISSED, s.alarmId, "sesión de hace más de 2 horas al reiniciar")
                 output.notifyMissed(s.alarmId, since)
+                store.turnOffIfOneShot(s.alarmId)
             } else {
                 due += s
             }

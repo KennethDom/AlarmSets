@@ -30,6 +30,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
     /** Juego para apagar las alarmas nuevas, elegido en el primer uso. */
     val defaultGame = store.data.map { it[DEFAULT_GAME] ?: GameIds.DESIGN_DEFAULT }
     val onboarded = store.data.map { it[ONBOARDED] ?: false }
+    /** Tras restaurar una copia, el primer uso solo repite los permisos. */
+    val permissionsOnly = store.data.map { it[PERMISSIONS_ONLY] ?: false }
 
     suspend fun dismissLowVolumeWarning() = store.edit { it[LOW_VOLUME_DISMISSED] = true }
     suspend fun setTheme(mode: ThemeMode) = store.edit { it[THEME] = mode.name }
@@ -38,6 +40,17 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
         it[DEFAULT_GAME] = game
         it[ONBOARDED] = true
     }
+    /** Los permisos no viajan con la copia: si ya se había hecho el primer uso, se repiten solo los permisos. */
+    suspend fun repeatPermissionsAfterRestore() = store.edit {
+        if (it[ONBOARDED] == true) {
+            it[ONBOARDED] = false
+            it[PERMISSIONS_ONLY] = true
+        }
+    }
+    suspend fun finishPermissionsOnly() = store.edit {
+        it[ONBOARDED] = true
+        it[PERMISSIONS_ONLY] = false
+    }
 
     private companion object {
         val LOW_VOLUME_DISMISSED = booleanPreferencesKey("lowVolumeWarningDismissed")
@@ -45,5 +58,6 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
         val DEFAULT_VIBRATE = booleanPreferencesKey("defaultVibrate")
         val DEFAULT_GAME = stringPreferencesKey("defaultGame")
         val ONBOARDED = booleanPreferencesKey("onboarded")
+        val PERMISSIONS_ONLY = booleanPreferencesKey("permissionsOnly")
     }
 }

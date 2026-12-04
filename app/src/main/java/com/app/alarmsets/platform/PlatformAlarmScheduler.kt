@@ -41,9 +41,9 @@ class PlatformAlarmScheduler @Inject constructor(
     )
 
     /** `setAlarmClock` despierta al teléfono en Doze y no tiene límite de frecuencia. */
-    private fun set(action: String, code: Int, alarmId: Long, at: Long): Boolean = try {
+    private fun set(action: String, code: Int, alarmId: Long, at: Long, show: PendingIntent?): Boolean = try {
         alarmManager.setAlarmClock(
-            AlarmManager.AlarmClockInfo(at, showIntent()),
+            AlarmManager.AlarmClockInfo(at, show),
             pending(action, code, alarmId, PendingIntent.FLAG_UPDATE_CURRENT)!!,
         )
         true
@@ -55,10 +55,11 @@ class PlatformAlarmScheduler @Inject constructor(
         pending(action, code, alarmId, PendingIntent.FLAG_NO_CREATE)?.let(alarmManager::cancel)
     }
 
-    override fun schedule(alarmId: Long, at: Long) = set(Actions.FIRE, alarmId.toInt(), alarmId, at)
+    override fun schedule(alarmId: Long, at: Long) = set(Actions.FIRE, alarmId.toInt(), alarmId, at, showIntent())
     override fun cancel(alarmId: Long) = clear(Actions.FIRE, alarmId.toInt(), alarmId)
     override fun scheduleWatchdog(alarmId: Long, at: Long) {
-        set(Actions.WATCHDOG, -alarmId.toInt(), alarmId, at)
+        // Sin showIntent: así HealthCheck.nextSystemAlarmIsOurs no lo confunde con una alarma
+        set(Actions.WATCHDOG, -alarmId.toInt(), alarmId, at, null)
     }
     override fun cancelWatchdog(alarmId: Long) = clear(Actions.WATCHDOG, -alarmId.toInt(), alarmId)
     override fun bootTimeMillis() = System.currentTimeMillis() - SystemClock.elapsedRealtime()

@@ -93,6 +93,17 @@ class AlarmReconcilerTest {
         assertEquals("una sola vez", 1, w.output.missed.size)
     }
 
+    @Test fun missedOneShotIsTurnedOffButRepeatingStaysOn() = runTest {
+        w.add(alarm(1, hour = 5, minute = 10), alarm(2, hour = 5, minute = 10, days = 0b1111111))
+        reconcile()
+        w.clock.advance(20 * 60_000) // 5:20, ninguna sonó
+        reconcile(Reason.APP_OPEN)
+        assertEquals(false, w.store.alarms[1]?.enabled)
+        assertTrue("no se programa para mañana", 1L !in w.scheduler.alarms)
+        assertEquals(true, w.store.alarms[2]?.enabled)
+        assertTrue(2L in w.scheduler.alarms)
+    }
+
     @Test fun firedOrEditedIsNotMissed() = runTest {
         w.add(alarm(1, hour = 5, minute = 10), alarm(2, hour = 5, minute = 10))
         reconcile() // 5:00

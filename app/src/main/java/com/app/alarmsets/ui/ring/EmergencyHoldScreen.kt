@@ -17,8 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import com.app.alarmsets.R
 import com.app.alarmsets.engine.Timeouts
@@ -44,7 +48,12 @@ fun EmergencyHoldScreen(onSolved: () -> Unit) {
     Box(
         Modifier
             .size(240.dp)
-            .semantics { contentDescription = label }
+            .clearAndSetSemantics {
+                    // Un solo elemento para TalkBack: tocar dos veces y mantener; el avance va de 10 en 10 %
+                    contentDescription = label
+                    role = Role.Button
+                    progressBarRangeInfo = ProgressBarRangeInfo((progress * 10).toInt() / 10f, 0f..1f)
+                }
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
                     pressed = true

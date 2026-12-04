@@ -35,6 +35,7 @@ class AlarmReconciler @Inject constructor(
                     .forEach {
                         store.log(EventType.MISSED, it.alarmId, "motivo: $reason")
                         output.notifyMissed(it.alarmId, it.at)
+                        store.turnOffIfOneShot(it.alarmId)
                     }
             }
 

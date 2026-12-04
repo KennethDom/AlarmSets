@@ -42,4 +42,7 @@ val LightPalette = Palette(
     amber = Color(0xFF93520E), coral = Color(0xFFA3442A),
 )
 
+/** Brillo de los globos: blanco al 30 %, igual en los dos temas. */
+val BalloonShine = Color(0x4DFFFFFF)
+
 val LocalPalette = staticCompositionLocalOf { DarkPalette }

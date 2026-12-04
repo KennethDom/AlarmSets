@@ -2,6 +2,7 @@ package com.app.alarmsets
 
 import android.app.Application
 import com.app.alarmsets.data.AlarmRepository
+import com.app.alarmsets.data.SettingsRepository
 import com.app.alarmsets.engine.Timeouts
 import com.app.alarmsets.engine.ports.AlarmScheduler
 import com.app.alarmsets.platform.Notifications
@@ -9,6 +10,7 @@ import com.app.alarmsets.platform.RingingService
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import javax.inject.Inject
 
@@ -20,13 +22,14 @@ import javax.inject.Inject
 class AlarmSetsApp : Application() {
     @Inject lateinit var scheduler: AlarmScheduler
     @Inject lateinit var repository: AlarmRepository
+    @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var appScope: CoroutineScope
 
     override fun onCreate() {
         super.onCreate()
         Notifications.createChannels(this)
         installCrashHandler()
-        appScope.launch { checkRestore() }
+        checkRestore()
     }
 
     /** Justo antes de cerrarse por un fallo, programa el vigilante: la alarma vuelve a sonar en ~2 s. */
@@ -41,10 +44,14 @@ class AlarmSetsApp : Application() {
     }
 
     /** La marca de instalación no se copia en la nube: si falta y hay alarmas, se restauró una copia. */
-    private suspend fun checkRestore() {
+    private fun checkRestore() {
         val marker = File(createDeviceProtectedStorageContext().noBackupFilesDir, "installed")
         if (marker.exists()) return
-        if (repository.hasAlarms()) repository.clearAfterRestore()
-        marker.createNewFile()
+        // Sin esperar: MainActivity decide una sola vez si abre el primer uso. Solo pasa en el primer arranque
+        runBlocking { settings.repeatPermissionsAfterRestore() }
+        appScope.launch {
+            if (repository.hasAlarms()) repository.clearAfterRestore()
+            marker.createNewFile()
+        }
     }
 }

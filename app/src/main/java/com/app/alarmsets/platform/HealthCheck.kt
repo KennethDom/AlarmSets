@@ -78,7 +78,7 @@ class HealthCheck @Inject constructor(
     /** Permiso de notificaciones que se pide en pantalla (Android 13+), o null si no hace falta pedirlo. */
     val notificationPermission: String? = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null
 
-    /** La próxima alarma según Android, solo si es de AlarmSets. */
+    /** La próxima alarma según Android, solo si es de AlarmSets; los vigilantes no tienen showIntent y se ignoran. */
     fun nextSystemAlarmIsOurs(): Long? {
         val next = context.getSystemService(AlarmManager::class.java).nextAlarmClock ?: return null
         return next.triggerTime.takeIf { next.showIntent?.creatorPackage == context.packageName }

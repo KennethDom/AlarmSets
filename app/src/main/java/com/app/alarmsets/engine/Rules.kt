@@ -7,6 +7,7 @@ import com.app.alarmsets.engine.model.Group
 import com.app.alarmsets.engine.model.RingSession
 import com.app.alarmsets.engine.model.RingState
 import com.app.alarmsets.engine.model.Difficulty
+import com.app.alarmsets.engine.ports.AlarmStore
 import kotlinx.coroutines.sync.Mutex
 import java.time.Instant
 import java.time.LocalDateTime
@@ -14,6 +15,11 @@ import java.time.LocalTime
 import java.time.ZonedDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** Regla 7: una alarma de una sola vez queda apagada después de su hora, sonara o no. */
+suspend fun AlarmStore.turnOffIfOneShot(alarmId: Long) {
+    if (alarm(alarmId)?.days == 0) setAlarmEnabled(alarmId, false)
+}
 
 /** Regla 1: la única definición de "¿debe sonar?". */
 fun shouldRing(alarm: Alarm, group: Group?): Boolean =
