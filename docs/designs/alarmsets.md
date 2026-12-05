@@ -75,7 +75,7 @@ Además, quien tiene el sueño pesado apaga la alarma medio dormido sin darse cu
 ### Recorrido 1: Primer uso
 *   **Dado** que el usuario abre la app por primera vez,
 *   **cuando** elige su uso ("Estudiante") y un diseño, y concede los permisos (notificaciones, pantalla completa y exclusión del ahorro de batería),
-*   **entonces** la app crea un grupo "Escuela" vacío, aplica el diseño, ofrece crear alarmas en ese grupo y muestra el estado de permisos en verde. Si algún permiso se niega, aparece un aviso en la pantalla principal explicando qué no funcionará.
+*   **entonces** la app aplica el diseño y muestra el estado de permisos en verde. No crea grupos ni pregunta cómo apagar la alarma (decisión del autor, 2026-12-03): el usuario agrega sus grupos y alarmas después, y las alarmas nuevas usan el gesto del diseño. Si algún permiso se niega, aparece un aviso en la pantalla principal explicando qué no funcionará.
 
 ### Recorrido 2: Crear un grupo con un rango
 *   **Dado** que el usuario está en la pantalla principal,

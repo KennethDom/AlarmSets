@@ -1,5 +1,6 @@
 package com.app.alarmsets.platform
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
@@ -13,6 +14,7 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
@@ -106,6 +108,8 @@ class RingingService : Service() {
             callPausedMs = 0
             playingId = alarm.id
             startSound(alarm)
+            // Con el permiso de abrir sobre otras apps, la pantalla sale directo aunque el teléfono esté en uso (sin él, aviso arriba)
+            if (opensDirectly()) startActivity(ringIntent())
         }
         player?.setVolume(volume, volume)
 
@@ -235,13 +239,10 @@ class RingingService : Service() {
     }
 
     private fun notification(): Notification {
-        val ring = PendingIntent.getActivity(
-            this, 0,
-            Intent().setComponent(ComponentName(packageName, Actions.RING_ACTIVITY))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        return NotificationCompat.Builder(this, Notifications.CHANNEL_RINGING)
+        val ring = PendingIntent.getActivity(this, 0, ringIntent(), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        // Si la pantalla se abre directo, la notificación va en un canal sin aviso arriba (si no, salen las dos)
+        val direct = opensDirectly()
+        return NotificationCompat.Builder(this, if (direct) Notifications.CHANNEL_RINGING_OPEN else Notifications.CHANNEL_RINGING)
             .setSmallIcon(R.drawable.ic_stat_alarm)
             .setContentTitle(getString(R.string.ringing_title))
             .setContentText(getString(R.string.ringing_text))
@@ -249,11 +250,19 @@ class RingingService : Service() {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
             .setContentIntent(ring)
-            .setFullScreenIntent(ring, true)
+            .apply { if (!direct) setFullScreenIntent(ring, true) }
             // Android 12+ retrasa 10 s la notificación de un servicio en primer plano; la pantalla de alarma no puede esperar.
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
+
+    /** Teléfono en uso y con permiso de abrir sobre otras apps: la pantalla se abre sin pasar por la notificación. */
+    private fun opensDirectly() = Settings.canDrawOverlays(this) &&
+        getSystemService(PowerManager::class.java).isInteractive &&
+        !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+
+    private fun ringIntent() = Intent().setComponent(ComponentName(packageName, Actions.RING_ACTIVITY))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
 
     override fun onDestroy() {
         activeAlarmId = null

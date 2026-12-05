@@ -1,7 +1,9 @@
 package com.app.alarmsets.games
 
 import com.app.alarmsets.engine.model.Difficulty
+import com.app.alarmsets.engine.model.GameIds
 import com.app.alarmsets.games.balloons.BalloonSpawner
+import com.app.alarmsets.games.gestures.SlideGesture
 import com.app.alarmsets.games.math.MathProblemGenerator
 import com.app.alarmsets.games.tictactoe.TicTacToeAi
 import org.junit.Assert.assertEquals
@@ -12,6 +14,12 @@ import kotlin.math.abs
 import kotlin.random.Random
 
 class GamesLogicTest {
+    @Test fun choicesAreTheFourCardsAndBalloonsStillResolves() {
+        val registry = GameRegistry(GamesModule.games())
+        assertEquals(listOf(GameIds.DESIGN_DEFAULT, GameIds.MATH, GameIds.TICTACTOE, GameIds.HOLD), registry.choices)
+        assertEquals("una alarma vieja con globos sigue sonando con globos", GameIds.BALLOONS, registry.resolve(GameIds.BALLOONS, SlideGesture.id)?.id)
+    }
+
     @Test fun mathFollowsTheTable() {
         val r = Random(1)
         repeat(500) {

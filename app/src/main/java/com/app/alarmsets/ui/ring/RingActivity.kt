@@ -80,6 +80,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import java.time.LocalTime
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -178,7 +179,14 @@ private fun BoxScope.Ringing(session: RingSession, alarm: Alarm, title: String, 
     // Sin desplazamiento: arrastrar en el juego (deslizar, globos) no debe mover la pantalla.
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, Modifier.padding(top = 20.dp), color = p.sub, fontSize = 14.sp)
-        val (time, amPm) = timeParts(alarm.hour, alarm.minute, is24Hour())
+        // La hora actual, no la de la alarma: al posponer o tras esperar en cola ya no son la misma.
+        val clock by produceState(LocalTime.now()) {
+            while (true) {
+                delay(60_000 - System.currentTimeMillis() % 60_000) // justo al cambiar el minuto
+                value = LocalTime.now()
+            }
+        }
+        val (time, amPm) = timeParts(clock.hour, clock.minute, is24Hour())
         Text(
             buildAnnotatedString {
                 append(time)
@@ -211,16 +219,25 @@ private fun BoxScope.Ringing(session: RingSession, alarm: Alarm, title: String, 
 
         Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
         if (session.snoozeCount < alarm.snoozeMax) {
+            // Al tocarlo se pone en salvia un momento, para que se vea que sí se pospuso, y luego se pospone.
+            var snoozing by remember { mutableStateOf(false) }
+            LaunchedEffect(snoozing) {
+                if (snoozing) {
+                    delay(SNOOZE_FLASH_MS)
+                    vm.snooze(alarm.id)
+                }
+            }
             Text(
                 stringResource(R.string.snooze, alarm.snoozeMinutes, alarm.snoozeMax - session.snoozeCount),
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, p.outline, RoundedCornerShape(14.dp))
-                    .clickable(role = Role.Button) { vm.snooze(alarm.id) }
+                    .then(if (snoozing) Modifier.background(p.accent) else Modifier)
+                    .border(1.dp, if (snoozing) p.accent else p.outline, RoundedCornerShape(14.dp))
+                    .clickable(role = Role.Button, enabled = !snoozing) { snoozing = true }
                     .heightIn(min = 48.dp)
                     .padding(13.dp),
-                color = p.sub, fontSize = 14.sp, textAlign = TextAlign.Center,
+                color = if (snoozing) p.onAccent else p.sub, fontSize = 14.sp, textAlign = TextAlign.Center,
             )
         }
     }
@@ -230,6 +247,8 @@ private fun BoxScope.Ringing(session: RingSession, alarm: Alarm, title: String, 
         }
     }
 }
+
+private const val SNOOZE_FLASH_MS = 350L
 
 /** Anillo pequeño con los segundos en medio; se va vaciando mientras pasa el tiempo para resolver. */
 @Composable

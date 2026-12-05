@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,6 +54,7 @@ import com.app.alarmsets.platform.Actions
 import com.app.alarmsets.platform.AppLanguage
 import com.app.alarmsets.ui.add.AddScreen
 import com.app.alarmsets.ui.add.EditAlarmScreen
+import com.app.alarmsets.ui.common.NoticeHost
 import com.app.alarmsets.ui.common.AnimatedTabIcon
 import com.app.alarmsets.ui.common.TabIcon
 import com.app.alarmsets.ui.home.HomeScreen
@@ -139,7 +142,6 @@ private fun App(start: String, openStatus: Boolean, onStatusOpened: () -> Unit) 
             composable(HOME) {
                 HomeScreen(
                     onNewAlarm = { groupId -> nav.navigate("editor?groupId=${groupId ?: -1}") },
-                    onEditAlarm = { id -> nav.navigate("editor?alarmId=$id") },
                     onStatus = { nav.navigate("status") },
                     modifier = m,
                 )
@@ -155,6 +157,7 @@ private fun App(start: String, openStatus: Boolean, onStatusOpened: () -> Unit) 
             ) { EditAlarmScreen(onDone = { nav.popBackStack() }, modifier = m) }
             composable("status") { StatusScreen(onBack = { nav.popBackStack() }, modifier = m) }
         }
+        NoticeHost(Modifier.fillMaxSize().padding(padding).wrapContentHeight(Alignment.Bottom))
     }
 }
 

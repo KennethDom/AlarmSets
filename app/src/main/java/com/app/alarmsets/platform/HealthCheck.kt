@@ -57,6 +57,10 @@ class HealthCheck @Inject constructor(
                 if (Build.VERSION.SDK_INT >= 34) Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg) else null,
             ),
             HealthItem(
+                "overlay", s(R.string.health_overlay), Settings.canDrawOverlays(context),
+                s(R.string.health_overlay_problem), Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg),
+            ),
+            HealthItem(
                 "battery", s(R.string.health_battery), power.isIgnoringBatteryOptimizations(context.packageName),
                 s(R.string.health_battery_problem), batteryIntent(),
             ),

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="channel_ringing">Alarme tocando</string>
+    <string name="channel_ringing_open">Alarme tocando, tela aberta</string>
     <string name="channel_status">Status</string>
     <string name="ringing_title">Alarme tocando</string>
     <string name="ringing_text">Toque para desligar</string>
@@ -22,6 +23,10 @@
     <string name="health_fullscreen_problem">Sem esta permissão o alarme não aparece sobre a tela de bloqueio</string>
     <string name="health_battery">Economia de bateria</string>
     <string name="health_battery_problem">A economia de bateria pode fechar o app e fazer um alarme não tocar</string>
+    <string name="health_overlay">Abrir sobre outros apps</string>
+    <string name="health_overlay_problem">Sem esta permissão, enquanto você usa o celular o alarme aparece como aviso no topo em vez de tela cheia</string>
+    <string name="rings_in">O alarme vai tocar em %1$s</string>
+    <string name="and_join">%1$s e %2$s</string>
     <string name="health_volume">Volume do alarme</string>
     <string name="health_volume_problem">O volume do alarme está muito baixo (20% ou menos)</string>
     <string name="ok">OK</string>
@@ -45,8 +50,11 @@
     <string name="day_sat_long">Sáb</string>
     <string name="day_sun_long">Dom</string>
     <string name="days_once">Uma vez</string>
+    <string name="once_unscheduled">Não programado</string>
+    <string name="once_today">Hoje</string>
+    <string name="once_tomorrow">Amanhã</string>
     <string name="days_every">Todos os dias</string>
-    <string name="days_weekdays">Seg a sex</string>
+    <string name="days_weekdays">Seg - sex</string>
     <string name="days_weekend">Sáb e dom</string>
     <string name="days_various">Vários dias</string>
     <string name="days">Dias</string>
@@ -55,6 +63,14 @@
     <string name="game_math">Matemática</string>
     <string name="game_tictactoe">Jogo da velha</string>
     <string name="game_balloons">Balões</string>
+    <string name="game_slide_hint">Deslize até o fim</string>
+    <string name="game_math_hint">Resolva uma soma</string>
+    <string name="game_tictactoe_hint">Faça três em linha</string>
+    <string name="game_hold_hint">Mantenha o dedo alguns segundos</string>
+    <string name="alarm_off">Desligado</string>
+    <string name="edit">Editar</string>
+    <string name="alarm_name">Nome do alarme</string>
+    <string name="minigame">Minijogo</string>
     <string name="slide_to_dismiss">Deslize para desligar</string>
     <string name="slide_hint">Arraste o círculo até o fim</string>
     <string name="math_step">Conta %1$d de %2$d</string>
@@ -73,6 +89,8 @@
     <string name="settings">Ajustes</string>
     <string name="new_group">Novo grupo</string>
     <string name="no_group">Sem grupo</string>
+    <string name="drop_same_time">Já existe um alarme nesse horário</string>
+    <string name="moved_to_group">Movido para %1$s</string>
     <string name="add_alarm">Adicionar alarme</string>
     <string name="delete_group">Excluir grupo</string>
     <string name="group_off">Não vai tocar: grupo desligado</string>
@@ -102,8 +120,7 @@
     <string name="tone_label">Toque</string>
     <string name="tone_default">Toque de alarme do celular</string>
     <string name="vibrate">Vibrar</string>
-    <string name="label">Rótulo</string>
-    <string name="no_label">Sem rótulo</string>
+    <string name="no_name">Sem nome</string>
     <string name="group">Grupo</string>
     <string name="cap_reached">Você chegou ao máximo de 200 alarmes. Exclua alguns para criar mais</string>
     <string name="options">Opções</string>
@@ -134,14 +151,11 @@
     <string name="ob_start">Começar</string>
     <string name="ob_language">Qual idioma?</string>
     <string name="ob_use">Para que você vai usar?</string>
-    <string name="ob_use_sub">Criamos seus grupos. Você pode mudá-los depois</string>
     <string name="ob_school">Escola</string>
     <string name="ob_work">Trabalho</string>
     <string name="ob_both">Ambos</string>
     <string name="ob_skip">Pular</string>
     <string name="ob_next">Próximo</string>
-    <string name="ob_game">Como quer desligá-lo?</string>
-    <string name="ob_game_sub">Experimente aqui. Dá para mudar em cada alarme</string>
     <string name="ob_allow">Permitir</string>
     <string name="ob_not_now">Agora não</string>
     <string name="ob_back">Voltar</string>
@@ -172,6 +186,21 @@
         <item quantity="one">Resta %1$d segundo para resolver</item>
         <item quantity="many">Restam %1$d segundos para resolver</item>
         <item quantity="other">Restam %1$d segundos para resolver</item>
+    </plurals>
+    <plurals name="days_count">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="many">%1$d dias</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+    <plurals name="hours_count">
+        <item quantity="one">%1$d hora</item>
+        <item quantity="many">%1$d horas</item>
+        <item quantity="other">%1$d horas</item>
+    </plurals>
+    <plurals name="minutes_count">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d minutos</item>
+        <item quantity="other">%1$d minutos</item>
     </plurals>
     <plurals name="problem_count">
         <item quantity="one">%1$d problema</item>

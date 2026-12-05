@@ -31,6 +31,10 @@ object LineIcons {
     val Chevron = icon("chev", "m9 18 6-6-6-6")
     val Globe = icon("globe", circle(12f, 12f, 10f), "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20")
     val Back = icon("back", "m12 19-7-7 7-7M19 12H5")
+    val Tag = icon("tag", "M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z", circle(7.5f, 7.5f, 0.5f))
+    val Vibrate = icon("vibrate", "m2 8 2 2-2 2 2 2-2 2", "m22 8-2 2 2 2-2 2 2 2", "M9 5h6a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z")
+    val Gamepad = icon("gamepad", "M6 11h4M8 9v4", "M15 12h.01M18 10h.01", "M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.54-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z")
+    val Folder = icon("folder", "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z")
 
     /** Íconos que se pueden elegir para un grupo, por la clave que se guarda en la base de datos. */
     val groupIcons = linkedMapOf("brief" to Briefcase, "book" to Book, "sun" to Sun, "moon" to Moon, "cup" to Cup)

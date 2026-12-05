@@ -30,11 +30,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -71,7 +73,20 @@ fun daysSummary(days: Int): String = when (days) {
     0b1111111 -> stringResource(R.string.days_every)
     Days.WEEKDAYS -> stringResource(R.string.days_weekdays)
     0b1100000 -> stringResource(R.string.days_weekend)
-    else -> (0..6).filter { days and (1 shl it) != 0 }.map { stringResource(dayNames[it]) }.joinToString(", ")
+    else -> dayRun(days)?.let { run ->
+        val locale = LocalConfiguration.current.locales[0]
+        val last = stringResource(dayNames[run.last])
+        // Como "Lun - vie": el segundo día va en minúscula, salvo en inglés y alemán, que lo escriben con mayúscula.
+        "${stringResource(dayNames[run.first])} - ${if (locale.language in CAPITALIZED_DAYS) last else last.lowercase(locale)}"
+    } ?: (0..6).filter { days and (1 shl it) != 0 }.map { stringResource(dayNames[it]) }.joinToString(", ")
+}
+
+private val CAPITALIZED_DAYS = setOf("en", "de")
+
+/** Días seguidos de lunes a domingo (3 o más, sin huecos) como rango de índices; si no, null. */
+internal fun dayRun(days: Int): IntRange? {
+    val on = (0..6).filter { days and (1 shl it) != 0 }
+    return if (on.size >= 3 && on.last() - on.first() == on.size - 1) on.first()..on.last() else null
 }
 
 /** Siete círculos (L M M J V S D). Ninguno marcado = suena una sola vez. */
@@ -223,12 +238,12 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(if (enabled) p.button else p.raised)
+            .background(if (enabled) p.accent else p.raised)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(13.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (enabled) p.onButton else p.muted, style = MaterialTheme.typography.titleMedium, fontSize = 15.sp) }
+    ) { Text(text, color = if (enabled) p.onAccent else p.muted, style = MaterialTheme.typography.titleMedium, fontSize = 15.sp) }
 }
 
 /** Lista de opciones con círculos de selección; elegir una cierra el diálogo. */
@@ -260,10 +275,18 @@ fun ChoiceDialog(title: String, options: List<String>, selected: Int, onPick: (I
 @Composable
 fun TimePickerDialog(minuteOfDay: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     val state = rememberTimePickerState(minuteOfDay / 60, minuteOfDay % 60, is24Hour())
+    val p = LocalPalette.current
+    // a. m./p. m. elegido en salvia: con el color de relieve del tema no se distinguía del otro
+    val colors = TimePickerDefaults.colors(
+        periodSelectorSelectedContainerColor = p.accent,
+        periodSelectorSelectedContentColor = p.onAccent,
+        periodSelectorUnselectedContentColor = p.sub,
+        periodSelectorBorderColor = p.outline,
+    )
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pick_time), style = MaterialTheme.typography.bodySmall) },
-        text = { TimePicker(state) },
+        text = { TimePicker(state, colors = colors) },
         confirmButton = { TextButton(onClick = { onPick(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.ok)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )

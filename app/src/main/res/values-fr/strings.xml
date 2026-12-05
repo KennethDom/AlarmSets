@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="channel_ringing">Alarme en cours</string>
+    <string name="channel_ringing_open">Alarme en cours, écran ouvert</string>
     <string name="channel_status">État</string>
     <string name="ringing_title">Alarme en cours</string>
     <string name="ringing_text">Touchez pour l\'arrêter</string>
@@ -22,6 +23,10 @@
     <string name="health_fullscreen_problem">Sans cette autorisation, l\'alarme n\'apparaît pas sur l\'écran de verrouillage</string>
     <string name="health_battery">Économie de batterie</string>
     <string name="health_battery_problem">L\'économie de batterie peut fermer l\'appli et empêcher une alarme de sonner</string>
+    <string name="health_overlay">Ouvrir par-dessus les autres applis</string>
+    <string name="health_overlay_problem">Sans cette autorisation, quand vous utilisez le téléphone, l\'alarme s\'affiche en bandeau en haut au lieu du plein écran</string>
+    <string name="rings_in">L\'alarme sonnera dans %1$s</string>
+    <string name="and_join">%1$s et %2$s</string>
     <string name="health_volume">Volume de l\'alarme</string>
     <string name="health_volume_problem">Le volume de l\'alarme est très bas (20 % ou moins)</string>
     <string name="ok">OK</string>
@@ -45,8 +50,11 @@
     <string name="day_sat_long">Sam</string>
     <string name="day_sun_long">Dim</string>
     <string name="days_once">Une seule fois</string>
+    <string name="once_unscheduled">Non programmée</string>
+    <string name="once_today">Aujourd\'hui</string>
+    <string name="once_tomorrow">Demain</string>
     <string name="days_every">Tous les jours</string>
-    <string name="days_weekdays">Lun à ven</string>
+    <string name="days_weekdays">Lun - ven</string>
     <string name="days_weekend">Sam et dim</string>
     <string name="days_various">Plusieurs jours</string>
     <string name="days">Jours</string>
@@ -55,6 +63,14 @@
     <string name="game_math">Calcul</string>
     <string name="game_tictactoe">Morpion</string>
     <string name="game_balloons">Ballons</string>
+    <string name="game_slide_hint">Glissez jusqu\'au bout</string>
+    <string name="game_math_hint">Résolvez une addition</string>
+    <string name="game_tictactoe_hint">Alignez-en trois</string>
+    <string name="game_hold_hint">Gardez le doigt appuyé</string>
+    <string name="alarm_off">Désactivée</string>
+    <string name="edit">Modifier</string>
+    <string name="alarm_name">Nom de l\'alarme</string>
+    <string name="minigame">Mini-jeu</string>
     <string name="slide_to_dismiss">Glissez pour arrêter</string>
     <string name="slide_hint">Faites glisser le cercle jusqu\'au bout</string>
     <string name="math_step">Calcul %1$d sur %2$d</string>
@@ -73,6 +89,8 @@
     <string name="settings">Réglages</string>
     <string name="new_group">Nouveau groupe</string>
     <string name="no_group">Sans groupe</string>
+    <string name="drop_same_time">Il y a déjà une alarme à cette heure</string>
+    <string name="moved_to_group">Déplacée dans %1$s</string>
     <string name="add_alarm">Ajouter une alarme</string>
     <string name="delete_group">Supprimer le groupe</string>
     <string name="group_off">Ne sonnera pas : groupe désactivé</string>
@@ -102,8 +120,7 @@
     <string name="tone_label">Sonnerie</string>
     <string name="tone_default">Sonnerie d\'alarme du téléphone</string>
     <string name="vibrate">Vibrer</string>
-    <string name="label">Libellé</string>
-    <string name="no_label">Sans libellé</string>
+    <string name="no_name">Sans nom</string>
     <string name="group">Groupe</string>
     <string name="cap_reached">Vous avez atteint le maximum de 200 alarmes. Supprimez-en pour en créer d\'autres</string>
     <string name="options">Options</string>
@@ -134,14 +151,11 @@
     <string name="ob_start">Commencer</string>
     <string name="ob_language">Quelle langue ?</string>
     <string name="ob_use">Pour quoi l\'utiliserez-vous ?</string>
-    <string name="ob_use_sub">Nous créons vos groupes. Vous pourrez les modifier</string>
     <string name="ob_school">École</string>
     <string name="ob_work">Travail</string>
     <string name="ob_both">Les deux</string>
     <string name="ob_skip">Passer</string>
     <string name="ob_next">Suivant</string>
-    <string name="ob_game">Comment voulez-vous l\'arrêter ?</string>
-    <string name="ob_game_sub">Essayez ici. Modifiable pour chaque alarme</string>
     <string name="ob_allow">Autoriser</string>
     <string name="ob_not_now">Plus tard</string>
     <string name="ob_back">Précédent</string>
@@ -172,6 +186,21 @@
         <item quantity="one">Il reste %1$d seconde pour résoudre</item>
         <item quantity="many">Il reste %1$d secondes pour résoudre</item>
         <item quantity="other">Il reste %1$d secondes pour résoudre</item>
+    </plurals>
+    <plurals name="days_count">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <plurals name="hours_count">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="many">%1$d heures</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
+    <plurals name="minutes_count">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="many">%1$d minutes</item>
+        <item quantity="other">%1$d minutes</item>
     </plurals>
     <plurals name="problem_count">
         <item quantity="one">%1$d problème</item>

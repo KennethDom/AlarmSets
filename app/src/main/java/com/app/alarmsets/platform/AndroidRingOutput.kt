@@ -64,6 +64,8 @@ class AndroidRingOutput @Inject constructor(
 object Notifications {
     const val CHANNEL_RINGING = "ringing"
     const val CHANNEL_STATUS = "status"
+    /** Sin aviso arriba: se usa cuando el servicio ya abre la pantalla de la alarma por su cuenta. */
+    const val CHANNEL_RINGING_OPEN = "ringing_open"
     const val MISSED_BASE = 1000
 
     fun createChannels(context: Context) {
@@ -72,6 +74,7 @@ object Notifications {
             listOf(
                 NotificationChannel(CHANNEL_RINGING, context.getString(R.string.channel_ringing), NotificationManager.IMPORTANCE_HIGH)
                     .apply { setSound(null, null) }, // el sonido lo pone el servicio
+                NotificationChannel(CHANNEL_RINGING_OPEN, context.getString(R.string.channel_ringing_open), NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(CHANNEL_STATUS, context.getString(R.string.channel_status), NotificationManager.IMPORTANCE_DEFAULT),
             )
         )

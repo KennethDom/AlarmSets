@@ -28,8 +28,11 @@ interface DismissGame {
 
 @Singleton
 class GameRegistry @Inject constructor(private val games: Map<String, @JvmSuppressWildcards DismissGame>) {
-    /** Juegos que el usuario puede elegir: el gesto del diseño primero y luego los demás, en el orden del módulo. */
-    val choices: List<String> = listOf(GameIds.DESIGN_DEFAULT) + games.keys.filterNot { GameIds.isGesture(it) }
+    /**
+     * Juegos que el usuario puede elegir: el gesto del diseño primero y luego los demás, en el orden del módulo.
+     * Globos ya no se ofrece (decisión del autor, 2026-12-03), pero sigue registrado: las alarmas que lo usan siguen sonando con él.
+     */
+    val choices: List<String> = listOf(GameIds.DESIGN_DEFAULT) + games.keys.filterNot { GameIds.isGesture(it) || it == GameIds.BALLOONS }
 
     /** Traduce `design_default` al gesto del diseño activo. Null = id desconocido → `EMERGENCY_HOLD`. */
     fun resolve(id: String, designGestureId: String): DismissGame? =

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="channel_ringing">Wecker klingelt</string>
+    <string name="channel_ringing_open">Wecker klingelt, Bildschirm offen</string>
     <string name="channel_status">Status</string>
     <string name="ringing_title">Wecker klingelt</string>
     <string name="ringing_text">Tippen zum Ausschalten</string>
@@ -22,6 +23,10 @@
     <string name="health_fullscreen_problem">Ohne diese Berechtigung erscheint der Wecker nicht auf dem Sperrbildschirm</string>
     <string name="health_battery">Energiesparen</string>
     <string name="health_battery_problem">Das Energiesparen kann die App schließen, sodass ein Wecker nicht klingelt</string>
+    <string name="health_overlay">Über anderen Apps öffnen</string>
+    <string name="health_overlay_problem">Ohne diese Berechtigung erscheint der Wecker bei Nutzung des Handys oben als Hinweis statt im Vollbild</string>
+    <string name="rings_in">Der Wecker klingelt in %1$s</string>
+    <string name="and_join">%1$s und %2$s</string>
     <string name="health_volume">Weckerlautstärke</string>
     <string name="health_volume_problem">Die Weckerlautstärke ist sehr niedrig (20 % oder weniger)</string>
     <string name="ok">OK</string>
@@ -45,8 +50,11 @@
     <string name="day_sat_long">Sa</string>
     <string name="day_sun_long">So</string>
     <string name="days_once">Einmalig</string>
+    <string name="once_unscheduled">Nicht geplant</string>
+    <string name="once_today">Heute</string>
+    <string name="once_tomorrow">Morgen</string>
     <string name="days_every">Jeden Tag</string>
-    <string name="days_weekdays">Mo bis Fr</string>
+    <string name="days_weekdays">Mo - Fr</string>
     <string name="days_weekend">Sa und So</string>
     <string name="days_various">Verschiedene Tage</string>
     <string name="days">Tage</string>
@@ -55,6 +63,14 @@
     <string name="game_math">Rechnen</string>
     <string name="game_tictactoe">Tic-Tac-Toe</string>
     <string name="game_balloons">Ballons</string>
+    <string name="game_slide_hint">Bis zum Ende wischen</string>
+    <string name="game_math_hint">Löse eine Addition</string>
+    <string name="game_tictactoe_hint">Drei in einer Reihe</string>
+    <string name="game_hold_hint">Finger gedrückt lassen</string>
+    <string name="alarm_off">Aus</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="alarm_name">Name des Weckers</string>
+    <string name="minigame">Minispiel</string>
     <string name="slide_to_dismiss">Zum Ausschalten wischen</string>
     <string name="slide_hint">Zieh den Kreis bis ans Ende</string>
     <string name="math_step">Aufgabe %1$d von %2$d</string>
@@ -73,6 +89,8 @@
     <string name="settings">Einstellungen</string>
     <string name="new_group">Neue Gruppe</string>
     <string name="no_group">Ohne Gruppe</string>
+    <string name="drop_same_time">Zu dieser Uhrzeit gibt es schon einen Wecker</string>
+    <string name="moved_to_group">Verschoben nach %1$s</string>
     <string name="add_alarm">Wecker hinzufügen</string>
     <string name="delete_group">Gruppe löschen</string>
     <string name="group_off">Klingelt nicht: Gruppe aus</string>
@@ -102,8 +120,7 @@
     <string name="tone_label">Ton</string>
     <string name="tone_default">Weckton des Telefons</string>
     <string name="vibrate">Vibrieren</string>
-    <string name="label">Bezeichnung</string>
-    <string name="no_label">Ohne Bezeichnung</string>
+    <string name="no_name">Ohne Namen</string>
     <string name="group">Gruppe</string>
     <string name="cap_reached">Du hast das Maximum von 200 Weckern erreicht. Lösche einige, um neue zu erstellen</string>
     <string name="options">Optionen</string>
@@ -134,14 +151,11 @@
     <string name="ob_start">Los geht\'s</string>
     <string name="ob_language">Welche Sprache?</string>
     <string name="ob_use">Wofür nutzt du sie?</string>
-    <string name="ob_use_sub">Wir legen deine Gruppen an. Du kannst sie später ändern</string>
     <string name="ob_school">Schule</string>
     <string name="ob_work">Arbeit</string>
     <string name="ob_both">Beides</string>
     <string name="ob_skip">Überspringen</string>
     <string name="ob_next">Weiter</string>
-    <string name="ob_game">Wie willst du ihn ausschalten?</string>
-    <string name="ob_game_sub">Probier es hier aus. Für jeden Wecker änderbar</string>
     <string name="ob_allow">Erlauben</string>
     <string name="ob_not_now">Jetzt nicht</string>
     <string name="ob_back">Zurück</string>
@@ -167,6 +181,18 @@
     <plurals name="seconds_left">
         <item quantity="one">Noch %1$d Sekunde zum Lösen</item>
         <item quantity="other">Noch %1$d Sekunden zum Lösen</item>
+    </plurals>
+    <plurals name="days_count">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tagen</item>
+    </plurals>
+    <plurals name="hours_count">
+        <item quantity="one">%1$d Stunde</item>
+        <item quantity="other">%1$d Stunden</item>
+    </plurals>
+    <plurals name="minutes_count">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
     </plurals>
     <plurals name="problem_count">
         <item quantity="one">%1$d Problem</item>

@@ -15,7 +15,7 @@ data class Palette(
     val muted: Color,
     val accent: Color,
     val onAccent: Color,
-    /** Botón principal: casi blanco en oscuro, casi negro en claro; no el acento. */
+    /** Casi blanco en oscuro, casi negro en claro; solo para inverseSurface (los botones van en salvia). */
     val button: Color,
     val onButton: Color,
     /** Colores de los globos además del acento. */
@@ -44,5 +44,11 @@ val LightPalette = Palette(
 
 /** Brillo de los globos: blanco al 30 %, igual en los dos temas. */
 val BalloonShine = Color(0x4DFFFFFF)
+
+/** La misma paleta sobre un fondo salvia (tarjeta prendida): letra clara y el acento pasa a ser el claro. */
+fun Palette.onSage() = copy(
+    card = accent, raised = onAccent.copy(alpha = 0.18f), outline = onAccent.copy(alpha = 0.6f), divider = onAccent.copy(alpha = 0.3f),
+    text = onAccent, sub = onAccent.copy(alpha = 0.8f), muted = onAccent.copy(alpha = 0.6f), accent = onAccent, onAccent = accent,
+)
 
 val LocalPalette = staticCompositionLocalOf { DarkPalette }

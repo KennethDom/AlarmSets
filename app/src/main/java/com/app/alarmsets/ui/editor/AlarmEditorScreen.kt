@@ -1,6 +1,24 @@
 package com.app.alarmsets.ui.editor
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import com.app.alarmsets.ui.common.NameInput
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.background
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
+import com.app.alarmsets.ui.common.LineIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,25 +31,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -58,6 +70,8 @@ import com.app.alarmsets.ui.common.Segmented
 import com.app.alarmsets.ui.common.SwitchRow
 import com.app.alarmsets.ui.common.TimePickerDialog
 import com.app.alarmsets.ui.common.difficultyName
+import com.app.alarmsets.ui.common.showNextRing
+import androidx.compose.ui.platform.LocalContext
 import com.app.alarmsets.ui.common.formatTime
 import com.app.alarmsets.ui.common.gameName
 import com.app.alarmsets.ui.common.is24Hour
@@ -66,6 +80,7 @@ import com.app.alarmsets.ui.common.timeParts
 import com.app.alarmsets.ui.common.toneName
 import com.app.alarmsets.ui.theme.LocalPalette
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -77,15 +92,19 @@ class AlarmEditorViewModel @Inject constructor(
     games: GameRegistry,
     saved: SavedStateHandle,
 ) : ViewModel() {
-    private val alarmId: Long = saved["alarmId"] ?: -1L
+    private var alarmId: Long = saved["alarmId"] ?: -1L
     private val groupId: Long? = (saved.get<Long>("groupId") ?: -1L).takeIf { it >= 0 }
-    val isNew = alarmId < 0
+    val isNew get() = alarmId < 0
     val gameChoices = games.choices
     val draft = MutableStateFlow<Alarm?>(null)
     val groups = MutableStateFlow<List<Group>>(emptyList())
+    private var loading: Job = viewModelScope.launch { reset() }
 
-    init {
-        viewModelScope.launch { reset() }
+    /** La hoja de Inicio abre una alarma ya guardada; siempre la vuelve a leer, así se descartan cambios sin guardar. */
+    fun open(id: Long) {
+        alarmId = id
+        loading.cancel()
+        loading = viewModelScope.launch { reset() }
     }
 
     /** Vuelve a los valores por defecto (después de guardar desde la pestaña Agregar). */
@@ -115,21 +134,11 @@ fun AlarmForm(onDone: () -> Unit, vm: AlarmEditorViewModel = hiltViewModel()) {
     val scope = rememberCoroutineScope()
     val p = LocalPalette.current
     val is24 = is24Hour()
-    var conflicts by remember { mutableStateOf<List<Alarm>?>(null) }
-    var capReached by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<String?>(null) }
     val pickTone = rememberTonePicker { uri -> vm.edit { it.copy(ringtone = uri) } }
-
-    fun finishSave() = scope.launch {
-        if (!vm.save()) capReached = true
-        else {
-            if (vm.isNew) vm.reset()
-            onDone()
-        }
-    }
-    fun trySave() = scope.launch {
-        val found = vm.conflicts()
-        if (found.isEmpty()) finishSave() else conflicts = found
+    val trySave = rememberSave(vm, groups) {
+        if (vm.isNew) vm.reset()
+        onDone()
     }
 
     val (time, amPm) = timeParts(alarm.hour, alarm.minute, is24)
@@ -153,37 +162,74 @@ fun AlarmForm(onDone: () -> Unit, vm: AlarmEditorViewModel = hiltViewModel()) {
     SectionLabel(stringResource(R.string.options))
     val noGroup = stringResource(R.string.no_group)
     OptionRow(stringResource(R.string.group), groups.firstOrNull { it.id == alarm.groupId }?.name ?: noGroup, { dialog = "group" })
+    Column {
+        val nameFocus = remember { FocusRequester() }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { nameFocus.requestFocus() }.padding(vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.alarm_name), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            NameInput(
+                alarm.label, { v -> vm.edit { it.copy(label = v) } }, stringResource(R.string.no_name), ALARM_NAME_MAX,
+                Modifier.padding(start = 12.dp).width(170.dp), inline = true, focusRequester = nameFocus,
+            )
+        }
+        HorizontalDivider(color = p.divider)
+    }
     OptionRow(stringResource(R.string.dismiss_with), gameSummary(alarm.dismissGameId, alarm.difficulty), { dialog = "game" })
     OptionRow(stringResource(R.string.snooze_minutes), stringResource(R.string.snooze_summary, alarm.snoozeMinutes, alarm.snoozeMax), { dialog = "snooze" })
     OptionRow(stringResource(R.string.tone_label), toneName(alarm.ringtone), { pickTone(alarm.ringtone) })
     SwitchRow(stringResource(R.string.vibrate), alarm.vibrate) { v -> vm.edit { it.copy(vibrate = v) } }
 
-    SectionLabel(stringResource(R.string.label))
-    LabelField(alarm.label) { v -> vm.edit { it.copy(label = v.take(40)) } }
-
     Spacer(Modifier.height(18.dp))
-    PrimaryButton(stringResource(R.string.save), { trySave() })
+    PrimaryButton(stringResource(R.string.save), trySave)
     if (!vm.isNew) {
         TextButton(onClick = { scope.launch { vm.delete(); onDone() } }, Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Text(stringResource(R.string.delete_alarm), color = MaterialTheme.colorScheme.error)
         }
     }
 
+    AlarmDialogs(vm, alarm, groups, dialog) { dialog = null }
+}
+
+/** Los diálogos de la hora, el grupo, el juego y posponer, comunes al formulario y a la hoja de Inicio. */
+@Composable
+internal fun AlarmDialogs(vm: AlarmEditorViewModel, alarm: Alarm, groups: List<Group>, dialog: String?, close: () -> Unit) {
     when (dialog) {
-        "time" -> TimePickerDialog(alarm.hour * 60 + alarm.minute, { m -> vm.edit { it.copy(hour = m / 60, minute = m % 60) }; dialog = null }, { dialog = null })
+        "time" -> TimePickerDialog(alarm.hour * 60 + alarm.minute, { m -> vm.edit { it.copy(hour = m / 60, minute = m % 60) }; close() }, close)
         "group" -> ChoiceDialog(
-            stringResource(R.string.group), listOf(noGroup) + groups.map { it.name },
+            stringResource(R.string.group), listOf(stringResource(R.string.no_group)) + groups.map { it.name },
             selected = groups.indexOfFirst { it.id == alarm.groupId } + 1,
-            onPick = { i -> vm.edit { it.copy(groupId = groups.getOrNull(i - 1)?.id) }; dialog = null },
-            onDismiss = { dialog = null },
+            onPick = { i -> vm.edit { it.copy(groupId = groups.getOrNull(i - 1)?.id) }; close() },
+            onDismiss = close,
         )
-        "game" -> GameDialog(vm.gameChoices, alarm.dismissGameId, alarm.difficulty, { g, d -> vm.edit { it.copy(dismissGameId = g, difficulty = d) } }, { dialog = null })
-        "snooze" -> SnoozeDialog(alarm.snoozeMinutes, alarm.snoozeMax, { m, n -> vm.edit { it.copy(snoozeMinutes = m, snoozeMax = n) } }, { dialog = null })
+        "game" -> GameDialog(vm.gameChoices, alarm.dismissGameId, alarm.difficulty, { g, d -> vm.edit { it.copy(dismissGameId = g, difficulty = d) } }, close)
+        "snooze" -> SnoozeDialog(alarm.snoozeMinutes, alarm.snoozeMax, { m, n -> vm.edit { it.copy(snoozeMinutes = m, snoozeMax = n) } }, close)
+    }
+}
+
+/** Guardar: avisa si choca con otras alarmas o si se llegó al tope, y muestra esos diálogos. Devuelve la acción de guardar. */
+@Composable
+internal fun rememberSave(vm: AlarmEditorViewModel, groups: List<Group>, onSaved: suspend () -> Unit): () -> Unit {
+    val scope = rememberCoroutineScope()
+    val is24 = is24Hour()
+    var conflicts by remember { mutableStateOf<List<Alarm>?>(null) }
+    var capReached by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    fun finish() = scope.launch {
+        val alarm = vm.draft.value
+        if (!vm.save()) {
+            capReached = true
+            return@launch
+        }
+        if (alarm != null && alarm.enabled && groups.firstOrNull { it.id == alarm.groupId }?.enabled != false) context.showNextRing(alarm)
+        onSaved()
     }
 
     conflicts?.let { list ->
         val names = groups.associate { it.id to it.name }
-        ConflictsDialog(list.map { "${formatTime(it.hour, it.minute, is24)} · ${it.groupId?.let(names::get) ?: noGroup}" }, { conflicts = null; finishSave() }, { conflicts = null })
+        val noGroup = stringResource(R.string.no_group)
+        ConflictsDialog(list.map { "${formatTime(it.hour, it.minute, is24)} · ${it.groupId?.let(names::get) ?: noGroup}" }, { conflicts = null; finish() }, { conflicts = null })
     }
     if (capReached) {
         AlertDialog(
@@ -192,48 +238,32 @@ fun AlarmForm(onDone: () -> Unit, vm: AlarmEditorViewModel = hiltViewModel()) {
             confirmButton = { TextButton(onClick = { capReached = false }) { Text(stringResource(R.string.ok)) } },
         )
     }
+    return {
+        scope.launch {
+            val found = vm.conflicts()
+            if (found.isEmpty()) finish() else conflicts = found
+        }
+    }
 }
 
 @Composable
 fun gameSummary(gameId: String, difficulty: Difficulty): String =
     if (GameIds.isGesture(gameId)) gameName(gameId) else "${gameName(gameId)} · ${difficultyName(difficulty)}"
 
-@Composable
-private fun LabelField(value: String, onChange: (String) -> Unit) {
-    val p = LocalPalette.current
-    BasicTextField(
-        value, onChange, singleLine = true,
-        textStyle = TextStyle(color = p.text, fontSize = 14.sp, fontFamily = MaterialTheme.typography.bodyMedium.fontFamily),
-        cursorBrush = SolidColor(p.accent),
-        modifier = Modifier.fillMaxWidth(),
-        decorationBox = { inner ->
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.raised).heightIn(min = 48.dp).padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (value.isEmpty()) Text(stringResource(R.string.no_label), color = p.muted, fontSize = 14.sp)
-                inner()
-            }
-        },
-    )
-}
+const val ALARM_NAME_MAX = 40
 
-/** Juego para apagar y, si el juego la tiene, su dificultad. */
+/** Juego para apagar, en tarjetas de 2 en 2 con un dibujo de cada uno, y su dificultad si la tiene. */
 @Composable
 fun GameDialog(choices: List<String>, gameId: String, difficulty: Difficulty, onChange: (String, Difficulty) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.dismiss_with), style = MaterialTheme.typography.titleMedium) },
         text = {
-            Column {
-                choices.forEach { id ->
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(id == gameId, role = Role.RadioButton) { onChange(id, difficulty) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = id == gameId, onClick = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(gameName(id), style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                choices.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { id -> GameCard(id, id == gameId, Modifier.weight(1f)) { onChange(id, difficulty) } }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
                 if (!GameIds.isGesture(gameId)) {
@@ -244,6 +274,70 @@ fun GameDialog(choices: List<String>, gameId: String, difficulty: Difficulty, on
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) } },
     )
+}
+
+@Composable
+private fun GameCard(id: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier
+            .clip(shape)
+            .border(if (selected) 2.dp else 1.dp, if (selected) p.accent else p.divider, shape)
+            .background(if (selected) p.raised else p.card)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .padding(12.dp),
+    ) {
+        Text(gameName(id), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+        // El dibujo es solo decoración: TalkBack lee el nombre y la frase
+        Box(Modifier.fillMaxWidth().height(84.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) { GamePreview(id) }
+        Text(stringResource(gameHint(id)), Modifier.fillMaxWidth(), color = p.sub, fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 14.sp)
+    }
+}
+
+private fun gameHint(id: String) = when (id) {
+    GameIds.MATH -> R.string.game_math_hint
+    GameIds.TICTACTOE -> R.string.game_tictactoe_hint
+    GameIds.HOLD -> R.string.game_hold_hint
+    else -> R.string.game_slide_hint
+}
+
+@Composable
+private fun GamePreview(id: String) {
+    val p = LocalPalette.current
+    when (id) {
+        GameIds.MATH -> Text(
+            buildAnnotatedString {
+                append("27 + 18 = ")
+                withStyle(SpanStyle(color = p.accent)) { append("?") }
+            },
+            fontSize = 18.sp,
+        )
+        GameIds.TICTACTOE -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            listOf("XO ", " X ", "O X").forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    row.forEach { c ->
+                        Box(Modifier.size(22.dp).background(if (c == 'X') p.accent else p.bg, RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
+                            if (c != ' ') Text("$c", fontSize = 12.sp, color = if (c == 'X') p.onAccent else p.text)
+                        }
+                    }
+                }
+            }
+        }
+        GameIds.HOLD -> Box(contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(64.dp)) {
+                val stroke = Stroke(5.dp.toPx(), cap = StrokeCap.Round)
+                drawArc(p.bg, 0f, 360f, false, style = stroke)
+                drawArc(p.accent, -90f, 250f, false, style = stroke)
+            }
+            Text("5 s", fontSize = 14.sp)
+        }
+        else -> Box(Modifier.fillMaxWidth().height(36.dp).background(p.bg, RoundedCornerShape(18.dp)).padding(4.dp)) {
+            Box(Modifier.size(28.dp).background(p.accent, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(LineIcons.Chevron, null, Modifier.size(16.dp), tint = p.onAccent)
+            }
+        }
+    }
 }
 
 private val snoozeMinutes = listOf(5, 10, 15, 30)

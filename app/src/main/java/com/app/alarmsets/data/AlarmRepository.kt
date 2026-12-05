@@ -27,7 +27,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 data class GroupWithAlarms(val group: Group, val alarms: List<Alarm>)
-data class HomeData(val groups: List<GroupWithAlarms>, val ungrouped: List<Alarm>)
+/** [snoozedUntil]: alarma pospuesta → cuándo vuelve a sonar (ms), para que "Siguiente" la cuente. */
+data class HomeData(val groups: List<GroupWithAlarms>, val ungrouped: List<Alarm>, val snoozedUntil: Map<Long, Long> = emptyMap())
 
 /** El único camino para cambiar datos: después de cada cambio, reconcilia. */
 @Singleton
@@ -37,11 +38,12 @@ class AlarmRepository @Inject constructor(
     private val clock: Clock,
     private val settings: SettingsRepository,
 ) {
-    val home: Flow<HomeData> = combine(db.groups().observeAll(), db.alarms().observeAll()) { groups, alarms ->
+    val home: Flow<HomeData> = combine(db.groups().observeAll(), db.alarms().observeAll(), db.sessions().observeSnoozed()) { groups, alarms, snoozed ->
         val models = alarms.map { it.toModel() }
         HomeData(
             groups.map { g -> GroupWithAlarms(g.toModel(), models.filter { it.groupId == g.id }) },
             models.filter { it.groupId == null },
+            snoozed.mapNotNull { s -> s.nextFireAt?.let { s.alarmId to it } }.toMap(),
         )
     }
 
@@ -104,6 +106,22 @@ class AlarmRepository @Inject constructor(
         }
         return true
     }
+
+    /** Mete alarmas que ya existen en un grupo (al soltar una alarma sobre un grupo en Inicio). */
+    suspend fun moveToGroup(alarmIds: List<Long>, groupId: Long) = change {
+        db.withTransaction { setGroup(alarmIds, groupId) }
+    }
+
+    /** Crea un grupo con alarmas que ya existen (al soltar una alarma sobre otra en Inicio); conservan su id y ajustes. */
+    suspend fun groupTogether(name: String, icon: String, alarmIds: List<Long>) = change {
+        db.withTransaction {
+            val id = db.groups().insert(GroupEntity(name = name, enabled = true, createdAt = clock.millis(), icon = icon))
+            setGroup(alarmIds, id)
+        }
+    }
+
+    private suspend fun setGroup(alarmIds: List<Long>, groupId: Long) =
+        alarmIds.forEach { id -> db.alarms().get(id)?.let { db.alarms().upsert(it.copy(groupId = groupId)) } }
 
     /** Al encender un grupo devuelve las alarmas de otros grupos que chocan con las suyas (el grupo se enciende igual). */
     suspend fun setGroupEnabled(id: Long, enabled: Boolean): List<Alarm> {
