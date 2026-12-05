@@ -67,6 +67,26 @@ class NextTriggerTest {
         assertEquals(LocalDateTime.of(2026, 11, 30, 7, 0), local(ny, alarm(1, 7, 0), instant.atZone(ny)))
     }
 
+    @Test fun skippedOccurrenceJumpsToTheNextDay() {
+        val now = at(mx, 2026, 11, 30, 20, 0) // lunes 8 p. m.
+        val daily = alarm(1, 23, 0, days = 0b1111111)
+        val tonight = nextTrigger(daily, now)!!
+        assertEquals(LocalDateTime.of(2026, 12, 1, 23, 0), local(mx, daily.copy(skipUntil = tonight.toEpochMilli()), now))
+    }
+
+    @Test fun skippingTheOnlyWeekdayWaitsAWeek() {
+        val now = at(mx, 2026, 11, 30, 20, 0) // lunes; ya pasó el de las 6
+        val mondays = alarm(1, 6, 0, days = 0b0000001)
+        val next = nextTrigger(mondays, now)!! // el lunes que viene
+        assertEquals(LocalDateTime.of(2026, 12, 14, 6, 0), local(mx, mondays.copy(skipUntil = next.toEpochMilli()), now))
+    }
+
+    @Test fun anOldSkipChangesNothing() {
+        val now = at(mx, 2026, 11, 30, 20, 0)
+        val daily = alarm(1, 23, 0, days = 0b1111111)
+        assertEquals(LocalDateTime.of(2026, 11, 30, 23, 0), local(mx, daily.copy(skipUntil = now.minusDays(1).toInstant().toEpochMilli()), now))
+    }
+
     @Test fun noDaysMatchNeverHappensButIsSafe() {
         assertNull(nextTrigger(alarm(1, days = 0b1000_0000), at(mx, 2026, 11, 30, 5, 0)))
     }

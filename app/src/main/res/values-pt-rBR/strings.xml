@@ -53,6 +53,7 @@
     <string name="once_unscheduled">Não programado</string>
     <string name="once_today">Hoje</string>
     <string name="once_tomorrow">Amanhã</string>
+    <string name="skip">Pular</string>
     <string name="days_every">Todos os dias</string>
     <string name="days_weekdays">Seg - sex</string>
     <string name="days_weekend">Sáb e dom</string>

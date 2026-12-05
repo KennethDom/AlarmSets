@@ -7,6 +7,7 @@ import com.app.alarmsets.engine.AlarmReconciler
 import com.app.alarmsets.engine.MAX_ALARMS
 import com.app.alarmsets.engine.conflicts
 import com.app.alarmsets.engine.defaultNewAlarmMinute
+import com.app.alarmsets.engine.nextTrigger
 import com.app.alarmsets.engine.model.Alarm
 import com.app.alarmsets.engine.model.Days
 import com.app.alarmsets.engine.model.Difficulty
@@ -91,7 +92,8 @@ class AlarmRepository @Inject constructor(
     /** Guarda una alarma nueva o editada. Devuelve false si se llegó al tope de alarmas. */
     suspend fun saveAlarm(alarm: Alarm): Boolean {
         if (alarm.id == 0L && alarmCount() >= MAX_ALARMS) return false
-        change { db.alarms().upsert(alarm.toEntity()) }
+        // Al editarla se quita lo descartado: con otra hora, el descarte viejo podría saltarse una que sí debe sonar.
+        change { db.alarms().upsert(alarm.copy(skipUntil = 0).toEntity()) }
         return true
     }
 
@@ -133,6 +135,13 @@ class AlarmRepository @Inject constructor(
     }
 
     suspend fun setAlarmEnabled(id: Long, enabled: Boolean) = change { db.alarms().setEnabled(id, enabled) }
+
+    /** "Descartar": la próxima vez que iba a sonar ya no suena; las demás sí. */
+    suspend fun skipNext(id: Long) {
+        val alarm = alarm(id) ?: return
+        val next = nextTrigger(alarm, ZonedDateTime.now(clock)) ?: return
+        change { db.alarms().setSkipUntil(id, next.toEpochMilli()) }
+    }
 
     suspend fun deleteAlarm(id: Long) = change { db.alarms().delete(id) }
 

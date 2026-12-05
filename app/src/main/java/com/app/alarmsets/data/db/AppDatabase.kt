@@ -12,9 +12,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Database(
     entities = [GroupEntity::class, AlarmEntity::class, RingSessionEntity::class, ScheduledIdEntity::class, EventLogEntity::class],
-    version = 2,
+    version = 3,
     // 2: ícono del grupo.
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun groups(): GroupDao
@@ -44,7 +44,9 @@ interface AlarmDao {
     @Query("SELECT * FROM alarms WHERE id = :id") suspend fun get(id: Long): AlarmEntity?
     @Query("SELECT COUNT(*) FROM alarms") suspend fun count(): Int
     @Upsert suspend fun upsert(alarm: AlarmEntity): Long
-    @Query("UPDATE alarms SET enabled = :enabled WHERE id = :id") suspend fun setEnabled(id: Long, enabled: Boolean)
+    // Prender o apagar quita lo descartado: quien la vuelve a prender espera que suene.
+    @Query("UPDATE alarms SET enabled = :enabled, skipUntil = 0 WHERE id = :id") suspend fun setEnabled(id: Long, enabled: Boolean)
+    @Query("UPDATE alarms SET skipUntil = :until WHERE id = :id") suspend fun setSkipUntil(id: Long, until: Long)
     @Query("SELECT * FROM alarms ORDER BY hour, minute") fun observeAll(): Flow<List<AlarmEntity>>
     @Insert suspend fun insertAll(alarms: List<AlarmEntity>)
     @Query("DELETE FROM alarms WHERE id = :id") suspend fun delete(id: Long)

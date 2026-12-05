@@ -51,12 +51,12 @@ fun GroupEntity.toModel() = Group(id, name, enabled, createdAt, icon)
 
 fun AlarmEntity.toModel() = Alarm(
     id, groupId, hour, minute, days, enabled, label, dismissGameId,
-    Difficulty.of(difficulty), snoozeMinutes, snoozeMax, ringtone, vibrate,
+    Difficulty.of(difficulty), snoozeMinutes, snoozeMax, ringtone, vibrate, skipUntil,
 )
 
 fun Alarm.toEntity() = AlarmEntity(
     id, groupId, hour, minute, days, enabled, label, dismissGameId,
-    difficulty.key, snoozeMinutes, snoozeMax, ringtone, vibrate,
+    difficulty.key, snoozeMinutes, snoozeMax, ringtone, vibrate, skipUntil,
 )
 
 fun RingSessionEntity.toModel() = RingSession(

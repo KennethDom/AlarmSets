@@ -60,6 +60,7 @@
     <string name="once_unscheduled">Not scheduled</string>
     <string name="once_today">Today</string>
     <string name="once_tomorrow">Tomorrow</string>
+    <string name="skip">Skip</string>
     <string name="days_every">Every day</string>
     <string name="days_weekdays">Mon - Fri</string>
     <string name="days_weekend">Sat and Sun</string>

@@ -26,6 +26,8 @@ data class Alarm(
     val snoozeMax: Int,
     val ringtone: String?,
     val vibrate: Boolean,
+    /** "Descartar": no suena en ninguna hora hasta este instante (epoch ms), incluido; 0 = nada descartado. */
+    val skipUntil: Long = 0L,
 )
 
 object Days {

@@ -1,5 +1,7 @@
 package com.app.alarmsets.ui.home
 
+import java.time.Duration
+import androidx.compose.material3.ButtonDefaults
 import com.app.alarmsets.ui.common.Notice
 import com.app.alarmsets.ui.theme.onSage
 import androidx.compose.runtime.CompositionLocalProvider
@@ -111,6 +113,7 @@ class HomeViewModel @Inject constructor(
     suspend fun setGroupEnabled(id: Long, enabled: Boolean) = repository.setGroupEnabled(id, enabled)
     fun setAlarmEnabled(id: Long, enabled: Boolean) = viewModelScope.launch { repository.setAlarmEnabled(id, enabled) }
     fun deleteGroup(id: Long) = viewModelScope.launch { repository.deleteGroup(id) }
+    fun skipNext(id: Long) = viewModelScope.launch { repository.skipNext(id) }
     fun moveToGroup(alarmId: Long, groupId: Long) = viewModelScope.launch { repository.moveToGroup(listOf(alarmId), groupId) }
     fun groupTogether(name: String, alarmIds: List<Long>) =
         viewModelScope.launch { repository.groupTogether(name, LineIcons.groupIcons.keys.first(), alarmIds) }
@@ -214,10 +217,18 @@ fun HomeScreen(
             // Sin grupo: cada alarma es su propia tarjeta (decisión del autor, 2026-12-03). Toda alarma se edita en la misma hoja
             items(data.ungrouped, key = { "a${it.id}" }) { alarm ->
                 DragSlot(drag, "a${alarm.id}", alarm.id, onDrop) {
-                    AlarmCard(alarm, now, data.snoozedUntil, onClick = { sheetFor = alarm.id }, onToggle = { on ->
-                        vm.setAlarmEnabled(alarm.id, on)
-                        if (on) context.showNextRing(alarm)
-                    })
+                    AlarmCard(
+                        alarm, now, data.snoozedUntil, onClick = { sheetFor = alarm.id },
+                        onToggle = { on ->
+                            vm.setAlarmEnabled(alarm.id, on)
+                            if (on) context.showNextRing(alarm)
+                        },
+                        onSkip = {
+                            vm.skipNext(alarm.id)
+                            // El aviso dice cuándo vuelve a sonar, ya sin la descartada.
+                            nextTrigger(alarm, ZonedDateTime.now())?.let { context.showNextRing(alarm.copy(skipUntil = it.toEpochMilli())) }
+                        },
+                    )
                 }
             }
         }
@@ -347,7 +358,10 @@ private fun GroupCard(
 
 /** Una alarma sin grupo, como en el reloj del teléfono: días (o hoy/mañana) y nombre, y la hora grande con su interruptor. */
 @Composable
-private fun AlarmCard(alarm: Alarm, now: ZonedDateTime, snoozed: Map<Long, Long>, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun AlarmCard(
+    alarm: Alarm, now: ZonedDateTime, snoozed: Map<Long, Long>,
+    onClick: () -> Unit, onToggle: (Boolean) -> Unit, onSkip: () -> Unit,
+) {
     val p = LocalPalette.current
     val is24 = is24Hour()
     val (time, amPm) = timeParts(alarm.hour, alarm.minute, is24)
@@ -361,6 +375,9 @@ private fun AlarmCard(alarm: Alarm, now: ZonedDateTime, snoozed: Map<Long, Long>
         0L -> stringResource(R.string.once_today)
         else -> stringResource(R.string.once_tomorrow)
     }
+    // "Descartar" la que viene en las próximas 24 horas (solo las que se repiten); ya descartada, el botón se va.
+    val skipped = on && alarm.skipUntil > now.toInstant().toEpochMilli()
+    val canSkip = on && alarm.days != 0 && !skipped && next != null && Duration.between(now.toInstant(), next) <= SKIP_WINDOW
     Column(
         Modifier
             .fillMaxWidth()
@@ -380,13 +397,22 @@ private fun AlarmCard(alarm: Alarm, now: ZonedDateTime, snoozed: Map<Long, Long>
                 color = fg,
                 fontSize = 40.sp,
             )
-            Switch(
-                checked = on, onCheckedChange = onToggle,
-                colors = SwitchDefaults.colors(checkedTrackColor = p.onAccent, checkedThumbColor = p.accent, checkedBorderColor = p.onAccent),
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                if (canSkip) {
+                    TextButton(onClick = onSkip, colors = ButtonDefaults.textButtonColors(contentColor = fg)) {
+                        Text(stringResource(R.string.skip), fontSize = 14.sp)
+                    }
+                }
+                Switch(
+                    checked = on, onCheckedChange = onToggle,
+                    colors = SwitchDefaults.colors(checkedTrackColor = p.sageSwitchOn, checkedThumbColor = p.accent, checkedBorderColor = p.sageSwitchOn),
+                )
+            }
         }
     }
 }
+
+private val SKIP_WINDOW = Duration.ofHours(24)
 
 /** Lo mismo que programa el reconciliador: la hora normal o la pospuesta, la que llegue antes. */
 private fun nextRing(alarm: Alarm, now: ZonedDateTime, snoozed: Map<Long, Long>): Instant? =
@@ -434,7 +460,7 @@ private fun AlarmLine(alarm: Alarm, groupOff: Boolean, onClick: () -> Unit, onTo
 private fun paletteSwitch(): SwitchColors {
     val p = LocalPalette.current
     return SwitchDefaults.colors(
-        checkedTrackColor = p.accent, checkedThumbColor = p.onAccent, checkedBorderColor = p.accent,
+        checkedTrackColor = p.switchOn, checkedThumbColor = p.onAccent, checkedBorderColor = p.switchOn,
         uncheckedTrackColor = p.raised, uncheckedThumbColor = p.outline, uncheckedBorderColor = p.outline,
     )
 }

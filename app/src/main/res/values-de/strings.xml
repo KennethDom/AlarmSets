@@ -53,6 +53,7 @@
     <string name="once_unscheduled">Nicht geplant</string>
     <string name="once_today">Heute</string>
     <string name="once_tomorrow">Morgen</string>
+    <string name="skip">Überspringen</string>
     <string name="days_every">Jeden Tag</string>
     <string name="days_weekdays">Mo - Fr</string>
     <string name="days_weekend">Sa und So</string>

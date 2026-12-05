@@ -59,6 +59,7 @@ S = [
 ("once_unscheduled", "Not scheduled", "Sin programar", "Não programado", "Non programmée", "Nicht geplant", "Non programmata"),
 ("once_today", "Today", "Hoy", "Hoje", "Aujourd'hui", "Heute", "Oggi"),
 ("once_tomorrow", "Tomorrow", "Mañana", "Amanhã", "Demain", "Morgen", "Domani"),
+("skip", "Skip", "Descartar", "Pular", "Ignorer", "Überspringen", "Salta"),
 ("days_every", "Every day", "Todos los días", "Todos os dias", "Tous les jours", "Jeden Tag", "Tutti i giorni"),
 ("days_weekdays", "Mon - Fri", "Lun - vie", "Seg - sex", "Lun - ven", "Mo - Fr", "Lun - ven"),
 ("days_weekend", "Sat and Sun", "Sáb y dom", "Sáb e dom", "Sam et dim", "Sa und So", "Sab e dom"),

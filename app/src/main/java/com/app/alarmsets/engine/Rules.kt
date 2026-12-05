@@ -31,7 +31,8 @@ fun shouldRing(alarm: Alarm, group: Group?): Boolean =
  */
 fun nextTrigger(alarm: Alarm, now: ZonedDateTime): Instant? {
     val time = LocalTime.of(alarm.hour, alarm.minute)
-    for (i in 0..7) {
+    // Hasta 14 días: si se descartó la única de la semana, la siguiente puede caer 7 días después de esa.
+    for (i in 0..14) {
         val date = now.toLocalDate().plusDays(i.toLong())
         if (alarm.days != 0 && !Days.has(alarm.days, date.dayOfWeek)) continue
         val local = LocalDateTime.of(date, time)
@@ -41,7 +42,7 @@ fun nextTrigger(alarm: Alarm, now: ZonedDateTime): Instant? {
         } else {
             ZonedDateTime.ofLocal(local, now.zone, null) // en un solapamiento, Java elige el primer offset
         }
-        if (zoned.isAfter(now)) return zoned.toInstant()
+        if (zoned.isAfter(now) && zoned.toInstant().toEpochMilli() > alarm.skipUntil) return zoned.toInstant()
     }
     return null
 }

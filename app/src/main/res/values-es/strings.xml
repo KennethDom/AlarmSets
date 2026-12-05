@@ -53,6 +53,7 @@
     <string name="once_unscheduled">Sin programar</string>
     <string name="once_today">Hoy</string>
     <string name="once_tomorrow">Mañana</string>
+    <string name="skip">Descartar</string>
     <string name="days_every">Todos los días</string>
     <string name="days_weekdays">Lun - vie</string>
     <string name="days_weekend">Sáb y dom</string>
