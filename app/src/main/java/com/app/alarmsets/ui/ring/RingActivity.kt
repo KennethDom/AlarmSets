@@ -1,14 +1,13 @@
 package com.app.alarmsets.ui.ring
 
 import android.content.Context
+import com.app.alarmsets.ui.theme.pressScale
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,21 +33,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -63,7 +57,6 @@ import com.app.alarmsets.data.SettingsRepository
 import com.app.alarmsets.data.ThemeMode
 import com.app.alarmsets.engine.AlarmReconciler
 import com.app.alarmsets.engine.RingSessionController
-import com.app.alarmsets.engine.Timeouts
 import com.app.alarmsets.engine.model.Alarm
 import com.app.alarmsets.engine.model.GameIds
 import com.app.alarmsets.engine.model.Reason
@@ -76,6 +69,8 @@ import com.app.alarmsets.ui.common.is24Hour
 import com.app.alarmsets.ui.common.timeParts
 import com.app.alarmsets.ui.theme.AlarmSetsTheme
 import com.app.alarmsets.ui.theme.LocalPalette
+import com.app.alarmsets.designs.Design
+import com.app.alarmsets.ui.theme.LocalDesign
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -88,8 +83,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.random.Random
 
-// shortcut: hasta la fase 4 no hay diseños; se usa siempre el gesto del diseño base.
-private const val BASE_DESIGN_GESTURE = "gesture_slide"
 private const val FIRST_SESSION_WAIT_MS = 2_000L
 
 sealed interface RingUi {
@@ -120,8 +113,9 @@ class RingViewModel @Inject constructor(
         reconciler.reconcile(Reason.DATA_CHANGED)
     }
 
-    fun snooze(id: Long) = appScope.launch {
-        controller.onSnooze(id)
+    /** [minutes]: los que eligió con − y + (diseño Amplio); null = los de la alarma. */
+    fun snooze(id: Long, minutes: Int? = null) = appScope.launch {
+        controller.onSnooze(id, minutes)
         reconciler.reconcile(Reason.DATA_CHANGED)
     }
 
@@ -141,7 +135,9 @@ class RingActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) { } // atrás no apaga la alarma
         setContent {
             val theme by settings.theme.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
-            AlarmSetsTheme(theme) { RingScreen(onDone = ::finish) }
+            val design by settings.design.collectAsStateWithLifecycle(initialValue = Design.CLASSIC)
+            // Los fondos de Amplio siempre son oscuros: el juego va encima con la paleta oscura.
+            AlarmSetsTheme(if (design == Design.WIDE) ThemeMode.DARK else theme, design) { RingScreen(onDone = ::finish) }
         }
     }
 }
@@ -152,7 +148,7 @@ private fun RingScreen(onDone: () -> Unit, vm: RingViewModel = hiltViewModel()) 
     var seenActive by remember { mutableStateOf(false) }
     // Surface da el color del texto (sin ella, el texto sin color propio sale negro).
     Surface(Modifier.fillMaxSize(), color = LocalPalette.current.bg) {
-        Box(Modifier.fillMaxSize().systemBarsPadding()) {
+        Box(Modifier.fillMaxSize()) {
         when (val state = ui) {
             RingUi.Loading -> Unit
             // La pantalla puede abrir antes de que se guarde la sesión: un primer "nada suena" espera un poco antes de cerrar.
@@ -162,7 +158,12 @@ private fun RingScreen(onDone: () -> Unit, vm: RingViewModel = hiltViewModel()) 
             }
             is RingUi.Active -> {
                 SideEffect { seenActive = true }
-                Ringing(state.session, state.alarm, state.title, vm)
+                // La pantalla de emergencia es fija y mínima (regla del plan): sin fondo ni piezas del diseño.
+                if (LocalDesign.current == Design.WIDE && state.session.state != RingState.EMERGENCY_HOLD) {
+                    WideRinging(state.session, state.alarm, state.title, vm)
+                } else {
+                    Box(Modifier.fillMaxSize().systemBarsPadding()) { Ringing(state.session, state.alarm, state.title, vm) }
+                }
             }
         }
         }
@@ -171,11 +172,7 @@ private fun RingScreen(onDone: () -> Unit, vm: RingViewModel = hiltViewModel()) 
 
 @Composable
 private fun BoxScope.Ringing(session: RingSession, alarm: Alarm, title: String, vm: RingViewModel) {
-    val context = LocalContext.current
     val p = LocalPalette.current
-    val talkBack = remember {
-        context.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
-    }
     // Sin desplazamiento: arrastrar en el juego (deslizar, globos) no debe mover la pantalla.
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, Modifier.padding(top = 20.dp), color = p.sub, fontSize = 14.sp)
@@ -203,17 +200,7 @@ private fun BoxScope.Ringing(session: RingSession, alarm: Alarm, title: String, 
             if (session.state == RingState.EMERGENCY_HOLD) {
                 EmergencyHoldScreen(onSolved = { vm.solved(alarm.id) })
             } else {
-                // Con TalkBack, el único juego que se puede usar con lector de pantalla es "mantener presionado".
-                val gameId = if (talkBack) GameIds.HOLD else alarm.dismissGameId
-                val game = vm.games.resolve(gameId, BASE_DESIGN_GESTURE)
-                if (game == null) {
-                    LaunchedEffect(alarm.id) { vm.gameMissing(alarm.id) }
-                } else {
-                    // La clave reinicia el juego cuando baja la dificultad.
-                    key(session.currentDifficulty, session.timeoutCount) {
-                        game.Content(session.currentDifficulty, remember { Random.Default }, { vm.solved(alarm.id) }, {})
-                    }
-                }
+                DismissGame(session, alarm, vm)
             }
         }
 
@@ -231,6 +218,7 @@ private fun BoxScope.Ringing(session: RingSession, alarm: Alarm, title: String, 
                 stringResource(R.string.snooze, alarm.snoozeMinutes, alarm.snoozeMax - session.snoozeCount),
                 Modifier
                     .fillMaxWidth()
+                    .pressScale()
                     .clip(RoundedCornerShape(14.dp))
                     .then(if (snoozing) Modifier.background(p.accent) else Modifier)
                     .border(1.dp, if (snoozing) p.accent else p.outline, RoundedCornerShape(14.dp))
@@ -241,31 +229,24 @@ private fun BoxScope.Ringing(session: RingSession, alarm: Alarm, title: String, 
             )
         }
     }
-    if (session.state != RingState.EMERGENCY_HOLD) {
-        session.timerEndsAt?.let {
-            Countdown(it, Timeouts.gameMillis(alarm.dismissGameId, session.currentDifficulty), Modifier.align(Alignment.TopStart).padding(16.dp))
-        }
-    }
 }
 
-private const val SNOOZE_FLASH_MS = 350L
+internal const val SNOOZE_FLASH_MS = 350L
 
-/** Anillo pequeño con los segundos en medio; se va vaciando mientras pasa el tiempo para resolver. */
+/** El juego de la alarma (o el gesto del diseño activo). Un id que no existe pasa a la emergencia. */
 @Composable
-private fun Countdown(endsAt: Long, totalMs: Long, modifier: Modifier) {
-    val now by produceState(SystemClock.elapsedRealtime(), endsAt) {
-        while (true) withFrameMillis { value = SystemClock.elapsedRealtime() }
-    }
-    val leftMs = (endsAt - now).coerceAtLeast(0)
-    val seconds = ((leftMs + 999) / 1000).toInt()
-    val p = LocalPalette.current
-    val label = pluralStringResource(R.plurals.seconds_left, seconds, seconds)
-    Box(modifier.size(28.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round)
-            drawArc(p.raised, 0f, 360f, false, style = stroke)
-            drawArc(p.accent, -90f, 360f * leftMs / totalMs, false, style = stroke)
+internal fun DismissGame(session: RingSession, alarm: Alarm, vm: RingViewModel) {
+    val context = LocalContext.current
+    val talkBack = remember { context.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled }
+    // Con TalkBack, el único juego que se puede usar con lector de pantalla es "mantener presionado".
+    val gameId = if (talkBack) GameIds.HOLD else alarm.dismissGameId
+    val game = vm.games.resolve(gameId, LocalDesign.current.gestureGameId)
+    if (game == null) {
+        LaunchedEffect(alarm.id) { vm.gameMissing(alarm.id) }
+    } else {
+        // La clave reinicia el juego cada vez que vuelve a sonar.
+        key(session.startedAt) {
+            game.Content(session.currentDifficulty, remember { Random.Default }, { vm.solved(alarm.id) }, {})
         }
-        Text("$seconds", fontSize = 10.sp, fontWeight = FontWeight.Medium)
     }
 }

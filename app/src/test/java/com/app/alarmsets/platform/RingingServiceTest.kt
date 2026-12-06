@@ -83,12 +83,12 @@ class RingingServiceTest {
         assertNull("al cerrarse suelta la alarma: el vigilante la recupera", RingingService.activeAlarmId)
     }
 
-    @Test fun runningOutOfTimeCountsATimeout() {
+    @Test fun ringingTenMinutesSnoozesItself() {
         ringing(1)
         start()
         idleUntil("arma el temporizador") { store.sessions[1]?.timerEndsAt != null }
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(Timeouts.gameMillis(GameIds.HOLD, Difficulty.EASY) + 2_000))
-        idleUntil("cuenta el tiempo agotado") { store.sessions[1]?.timeoutCount == 1 }
-        assertEquals("fácil no baja más: pasa a mantener presionado", RingState.EMERGENCY_HOLD, store.sessions[1]?.state)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(Timeouts.RING_LIMIT_MS + 2_000))
+        idleUntil("se pospone sola") { store.sessions[1]?.state == RingState.SNOOZED }
+        assertEquals(1, store.sessions[1]?.timeoutCount)
     }
 }

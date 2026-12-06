@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
@@ -14,8 +15,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 
 import com.app.alarmsets.data.ThemeMode
+import com.app.alarmsets.designs.Design
+
+/** Diseño activo: las pantallas eligen sus piezas con él. */
+val LocalDesign = staticCompositionLocalOf { Design.CLASSIC }
 
 /**
  * Los juegos solo ven `MaterialTheme.colorScheme` (no importan `ui/`), así que la paleta se reparte así:
@@ -39,7 +45,7 @@ private fun Palette.scheme(dark: Boolean) = (if (dark) darkColorScheme() else li
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlarmSetsTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
+fun AlarmSetsTheme(mode: ThemeMode = ThemeMode.SYSTEM, design: Design = Design.CLASSIC, content: @Composable () -> Unit) {
     val dark = when (mode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
@@ -53,10 +59,12 @@ fun AlarmSetsTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -
         activity?.enableEdgeToEdge(style, style)
     }
     MaterialTheme(colorScheme = palette.scheme(dark), typography = Typography) {
-        // Sin el recuadro que se ilumina al pulsar: lo que cambia es el propio control (ícono, color, animación).
+        // Sin el recuadro que se ilumina al pulsar: lo tocado se encoge un poco (PressIndication).
         CompositionLocalProvider(
             LocalPalette provides palette,
+            LocalDesign provides design,
             LocalRippleConfiguration provides null,
+            LocalIndication provides PressIndication,
             content = content,
         )
     }

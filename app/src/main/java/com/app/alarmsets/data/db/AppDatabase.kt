@@ -12,9 +12,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Database(
     entities = [GroupEntity::class, AlarmEntity::class, RingSessionEntity::class, ScheduledIdEntity::class, EventLogEntity::class],
-    version = 3,
-    // 2: ícono del grupo.
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    // 2: ícono del grupo. 3: descartar la próxima. 4: fondo de la alarma.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun groups(): GroupDao

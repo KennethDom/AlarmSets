@@ -58,3 +58,26 @@ fun Palette.onSage() = copy(
 )
 
 val LocalPalette = staticCompositionLocalOf { DarkPalette }
+
+/**
+ * Fondos de la pantalla que suena en el diseño Amplio: arriba oscuro y dos manchas difuminadas abajo, con los colores de la paleta.
+ * Siempre oscuros (la letra va en [RingText]); el orden es el del selector y el primero es el de respaldo.
+ * [button]: color de los botones y del juego sobre ese fondo (en lugar del salvia), con letra [RingOnButton].
+ */
+data class RingBackdrop(val top: Color, val left: Color, val right: Color, val button: Color)
+
+val RingBackdrops: Map<String, RingBackdrop> = linkedMapOf(
+    "dusk" to RingBackdrop(Color(0xFF1C1C1E), Color(0xFFE58E72), Color(0xFFE9A961), Color(0xFFE9A961)),
+    "sage" to RingBackdrop(Color(0xFF1C1C1E), Color(0xFFA6C49F), Color(0xFF466B41), Color(0xFFA6C49F)),
+    "dawn" to RingBackdrop(Color(0xFF1C1C1E), Color(0xFFA6C49F), Color(0xFFE9A961), Color(0xFFF0C48E)),
+    "ember" to RingBackdrop(Color(0xFF1C1C1E), Color(0xFFA3442A), Color(0xFFE58E72), Color(0xFFE58E72)),
+    "night" to RingBackdrop(Color(0xFF0E0E0E), Color(0xFF353538), Color(0xFF5A5A5E), Color(0xFFC2BDB5)),
+)
+
+fun ringBackdrop(id: String): RingBackdrop = RingBackdrops[id] ?: RingBackdrops.values.first()
+
+/** Letra sobre los fondos de la pantalla que suena. */
+val RingText = Color(0xFFF0EDE7)
+
+/** Letra e íconos sobre [RingBackdrop.button] (todos son claros). */
+val RingOnButton = Color(0xFF0E0E0E)

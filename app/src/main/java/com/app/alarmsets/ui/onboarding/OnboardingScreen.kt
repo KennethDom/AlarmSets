@@ -1,6 +1,7 @@
 package com.app.alarmsets.ui.onboarding
 
 import androidx.activity.compose.BackHandler
+import com.app.alarmsets.ui.theme.pressScale
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -62,6 +63,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.app.alarmsets.designs.Design
+import com.app.alarmsets.ui.common.DesignCards
 import com.app.alarmsets.R
 import com.app.alarmsets.data.SettingsRepository
 import com.app.alarmsets.platform.AppLanguage
@@ -87,6 +91,9 @@ class OnboardingViewModel @Inject constructor(
     suspend fun finish() = settings.finishOnboarding()
 
     val permissionsOnly = settings.permissionsOnly
+
+    val design = settings.design
+    fun setDesign(design: Design) = viewModelScope.launch { settings.setDesign(design) }
     suspend fun finishPermissionsOnly() = settings.finishPermissionsOnly()
 }
 
@@ -94,10 +101,11 @@ private const val USE_SCHOOL = 0
 private const val USE_WORK = 1
 private const val USE_BOTH = 2
 private const val USE_NONE = -1
-private const val FIRST_PERMISSION_PAGE = 3
+private const val DESIGN_PAGE = 3
+private const val FIRST_PERMISSION_PAGE = 4
 
 /**
- * Primer uso: bienvenida, idioma, uso y un permiso por pantalla. No crea alarmas ni grupos (decisión del autor, 2026-12-03).
+ * Primer uso: bienvenida, idioma, uso, diseño y un permiso por pantalla. No crea alarmas ni grupos (decisión del autor, 2026-12-03).
  * Tras restaurar una copia solo muestra los permisos.
  * Sale en el idioma del teléfono hasta que se elige otro.
  */
@@ -158,6 +166,11 @@ fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier, vm: Onbo
                     secondary = stringResource(R.string.ob_skip) to { use = USE_NONE; next() }) {
                     UseTiles(use) { use = it }
                 }
+                page == DESIGN_PAGE -> Page(null, stringResource(R.string.design_title), stringResource(R.string.design_sub), nextLabel, next, back) {
+                    // Se guarda al tocar, así toda la app cambia en el momento.
+                    val design = vm.design.collectAsStateWithLifecycle(initialValue = null).value ?: return@Page
+                    DesignCards(design, vm::setDesign)
+                }
                 else -> {
                     val item = permissions[page - FIRST_PERMISSION_PAGE]
                     PermissionPage(item, vm.health.notificationPermission, { vm.health.items().any { it.key == item.key && it.ok } }, onNext = next, onBack = back)
@@ -199,6 +212,7 @@ private fun Page(
                 Box(
                     Modifier
                         .weight(1f)
+                        .pressScale()
                         .clip(RoundedCornerShape(14.dp))
                         .border(1.5.dp, p.accent, RoundedCornerShape(14.dp))
                         .clickable(role = Role.Button, onClick = onBack)
@@ -212,7 +226,7 @@ private fun Page(
         if (secondary != null) {
             Text(
                 secondary.first,
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = secondary.second).heightIn(min = 48.dp).padding(12.dp),
+                Modifier.fillMaxWidth().pressScale().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = secondary.second).heightIn(min = 48.dp).padding(12.dp),
                 color = p.sub, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
@@ -225,6 +239,7 @@ private fun Tile(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Mo
     val p = LocalPalette.current
     Row(
         modifier
+            .pressScale()
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) p.raised else p.card)
             .border(1.5.dp, if (selected) p.accent else Color.Transparent, RoundedCornerShape(14.dp))

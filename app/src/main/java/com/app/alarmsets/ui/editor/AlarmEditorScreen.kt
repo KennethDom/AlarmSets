@@ -1,6 +1,7 @@
 package com.app.alarmsets.ui.editor
 
 import androidx.compose.runtime.setValue
+import com.app.alarmsets.ui.theme.pressScale
 import androidx.compose.runtime.getValue
 import com.app.alarmsets.ui.common.NameInput
 import androidx.compose.ui.focus.FocusRequester
@@ -79,6 +80,8 @@ import com.app.alarmsets.ui.common.rememberTonePicker
 import com.app.alarmsets.ui.common.timeParts
 import com.app.alarmsets.ui.common.toneName
 import com.app.alarmsets.ui.theme.LocalPalette
+import com.app.alarmsets.ui.theme.LocalDesign
+import com.app.alarmsets.designs.Design
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -140,6 +143,14 @@ fun AlarmForm(onDone: () -> Unit, vm: AlarmEditorViewModel = hiltViewModel()) {
         if (vm.isNew) vm.reset()
         onDone()
     }
+    if (LocalDesign.current == Design.WIDE) {
+        WideAlarmEditor(
+            vm, alarm, groups, trySave,
+            onCancel = { scope.launch { if (vm.isNew) vm.reset(); onDone() } },
+            onDelete = if (vm.isNew) null else ({ scope.launch { vm.delete(); onDone() } }),
+        )
+        return
+    }
 
     val (time, amPm) = timeParts(alarm.hour, alarm.minute, is24)
     Text(
@@ -149,6 +160,7 @@ fun AlarmForm(onDone: () -> Unit, vm: AlarmEditorViewModel = hiltViewModel()) {
         },
         Modifier
             .fillMaxWidth()
+            .pressScale()
             .clip(RoundedCornerShape(18.dp))
             .background(p.card)
             .clickable(role = Role.Button) { dialog = "time" }
@@ -180,6 +192,9 @@ fun AlarmForm(onDone: () -> Unit, vm: AlarmEditorViewModel = hiltViewModel()) {
     OptionRow(stringResource(R.string.snooze_minutes), stringResource(R.string.snooze_summary, alarm.snoozeMinutes, alarm.snoozeMax), { dialog = "snooze" })
     OptionRow(stringResource(R.string.tone_label), toneName(alarm.ringtone), { pickTone(alarm.ringtone) })
     SwitchRow(stringResource(R.string.vibrate), alarm.vibrate) { v -> vm.edit { it.copy(vibrate = v) } }
+    if (LocalDesign.current == Design.WIDE) {
+        OptionRow(stringResource(R.string.ring_background), backgroundName(alarm.background), { dialog = "background" })
+    }
 
     Spacer(Modifier.height(18.dp))
     PrimaryButton(stringResource(R.string.save), trySave)
@@ -204,6 +219,7 @@ internal fun AlarmDialogs(vm: AlarmEditorViewModel, alarm: Alarm, groups: List<G
             onDismiss = close,
         )
         "game" -> GameDialog(vm.gameChoices, alarm.dismissGameId, alarm.difficulty, { g, d -> vm.edit { it.copy(dismissGameId = g, difficulty = d) } }, close)
+        "background" -> BackgroundDialog(alarm.background, { id -> vm.edit { it.copy(background = id) } }, close)
         "snooze" -> SnoozeDialog(alarm.snoozeMinutes, alarm.snoozeMax, { m, n -> vm.edit { it.copy(snoozeMinutes = m, snoozeMax = n) } }, close)
     }
 }
@@ -282,6 +298,7 @@ private fun GameCard(id: String, selected: Boolean, modifier: Modifier, onClick:
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier
+            .pressScale()
             .clip(shape)
             .border(if (selected) 2.dp else 1.dp, if (selected) p.accent else p.divider, shape)
             .background(if (selected) p.raised else p.card)

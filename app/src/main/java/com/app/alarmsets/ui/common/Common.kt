@@ -1,6 +1,9 @@
 package com.app.alarmsets.ui.common
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.icu.text.DateFormatSymbols
+import com.app.alarmsets.ui.theme.pressScale
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,8 +67,8 @@ fun timeParts(hour: Int, minute: Int, is24: Boolean): Pair<String, String?> =
 fun formatTime(hour: Int, minute: Int, is24: Boolean): String =
     timeParts(hour, minute, is24).let { (t, ap) -> if (ap == null) t else "$t $ap" }
 
-private val dayLetters = listOf(R.string.day_mon, R.string.day_tue, R.string.day_wed, R.string.day_thu, R.string.day_fri, R.string.day_sat, R.string.day_sun)
-private val dayNames = listOf(R.string.day_mon_long, R.string.day_tue_long, R.string.day_wed_long, R.string.day_thu_long, R.string.day_fri_long, R.string.day_sat_long, R.string.day_sun_long)
+internal val dayLetters = listOf(R.string.day_mon, R.string.day_tue, R.string.day_wed, R.string.day_thu, R.string.day_fri, R.string.day_sat, R.string.day_sun)
+internal val dayNames = listOf(R.string.day_mon_long, R.string.day_tue_long, R.string.day_wed_long, R.string.day_thu_long, R.string.day_fri_long, R.string.day_sat_long, R.string.day_sun_long)
 
 @Composable
 fun daysSummary(days: Int): String = when (days) {
@@ -101,6 +104,8 @@ fun DayCircles(days: Int, onChange: (Int) -> Unit) {
                 Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
+                    .pressScale()
+                    .clip(CircleShape)
                     .toggleable(on, role = Role.Checkbox) { onChange(days xor (1 shl i)) }
                     .semantics { contentDescription = name },
                 contentAlignment = Alignment.Center,
@@ -162,7 +167,7 @@ fun OptionRow(label: String, value: String, onClick: () -> Unit, leading: (@Comp
     val p = LocalPalette.current
     Column {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(vertical = 11.dp),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).pressScale().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leading != null) {
@@ -182,7 +187,7 @@ fun OptionRow(label: String, value: String, onClick: () -> Unit, leading: (@Comp
 fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Column {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).pressScale().clip(RoundedCornerShape(12.dp)).toggleable(checked, role = Role.Switch, onValueChange = onChange),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -203,6 +208,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
                 Modifier
                     .weight(1f)
                     .heightIn(min = 40.dp)
+                    .pressScale()
                     .clip(RoundedCornerShape(9.dp))
                     .background(if (on) p.accent else p.raised)
                     .selectable(on, role = Role.Tab) { onSelect(i) },
@@ -218,6 +224,7 @@ fun FieldBox(caption: String?, value: String, onClick: () -> Unit, modifier: Mod
     val p = LocalPalette.current
     Column(
         modifier
+            .pressScale()
             .clip(RoundedCornerShape(12.dp))
             .background(p.raised)
             .clickable(onClick = onClick)
@@ -237,6 +244,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     Box(
         modifier
             .fillMaxWidth()
+            .pressScale()
             .clip(RoundedCornerShape(14.dp))
             .background(if (enabled) p.accent else p.raised)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -253,10 +261,10 @@ fun ChoiceDialog(title: String, options: List<String>, selected: Int, onPick: (I
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleMedium) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 options.forEachIndexed { i, text ->
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(i == selected, role = Role.RadioButton) { onPick(i) },
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).pressScale().clip(RoundedCornerShape(12.dp)).selectable(i == selected, role = Role.RadioButton) { onPick(i) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = i == selected, onClick = null)

@@ -28,7 +28,11 @@ data class Alarm(
     val vibrate: Boolean,
     /** "Descartar": no suena en ninguna hora hasta este instante (epoch ms), incluido; 0 = nada descartado. */
     val skipUntil: Long = 0L,
+    /** Fondo de la pantalla que suena en el diseño Amplio (id estable; uno desconocido usa el primero). */
+    val background: String = DEFAULT_BACKGROUND,
 )
+
+const val DEFAULT_BACKGROUND = "dusk"
 
 object Days {
     const val WEEKDAYS = 0b0011111
@@ -52,13 +56,14 @@ data class RingSession(
     val alarmId: Long,
     val state: RingState,
     val snoozeCount: Int = 0,
+    /** Veces que se pospuso sola porque nadie la apagó; se reinicia cuando el usuario pospone. */
     val timeoutCount: Int = 0,
     val currentDifficulty: Difficulty,
     val nextFireAt: Long? = null,
     val queuedAt: Long? = null,
     /** Hora del reloj en que empezó a sonar (regla 9). */
     val startedAt: Long,
-    /** `elapsedRealtime` en que se acaba el tiempo del juego; lo escribe el servicio. */
+    /** `elapsedRealtime` en que se acaba el tiempo para apagarla; lo escribe el servicio. */
     val timerEndsAt: Long? = null,
 ) {
     val isActive get() = state == RingState.RINGING || state == RingState.EMERGENCY_HOLD

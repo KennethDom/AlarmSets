@@ -39,7 +39,7 @@ class AndroidRingOutput @Inject constructor(
 
     override fun isRinging(alarmId: Long) = RingingService.activeAlarmId == alarmId
 
-    override fun notifyMissed(alarmId: Long, at: Long) {
+    override fun notifyMissed(alarmId: Long, at: Long, unanswered: Boolean) {
         val time = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(at))
         // Por nombre de clase: antes del primer desbloqueo getLaunchIntentForPackage devuelve null y la app se caía.
         val status = Intent().setComponent(ComponentName(context.packageName, Actions.MAIN_ACTIVITY))
@@ -48,8 +48,8 @@ class AndroidRingOutput @Inject constructor(
         val open = PendingIntent.getActivity(context, 0, status, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(context, Notifications.CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_stat_alarm)
-            .setContentTitle(AppLanguage.wrap(context).getString(R.string.missed_title, time))
-            .setContentText(AppLanguage.wrap(context).getString(R.string.missed_text))
+            .setContentTitle(AppLanguage.wrap(context).getString(if (unanswered) R.string.unanswered_title else R.string.missed_title, time))
+            .setContentText(AppLanguage.wrap(context).getString(if (unanswered) R.string.unanswered_text else R.string.missed_text))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

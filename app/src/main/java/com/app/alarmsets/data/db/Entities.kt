@@ -35,6 +35,7 @@ data class AlarmEntity(
     val ringtone: String?,
     val vibrate: Boolean,
     @ColumnInfo(defaultValue = "0") val skipUntil: Long = 0,
+    @ColumnInfo(defaultValue = "dusk") val background: String = "dusk",
 )
 
 // Sin clave foránea a propósito: si se borra la alarma, el reconciliador todavía ve la sesión y la detiene.

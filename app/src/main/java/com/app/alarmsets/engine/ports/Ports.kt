@@ -44,7 +44,8 @@ interface RingOutput {
     fun stopRinging(alarmId: Long)
     /** ¿El servicio que suena está vivo en este proceso para esta alarma? */
     fun isRinging(alarmId: Long): Boolean
-    fun notifyMissed(alarmId: Long, at: Long)
+    /** [unanswered]: sí sonó, pero nadie la apagó y se apagó sola. */
+    fun notifyMissed(alarmId: Long, at: Long, unanswered: Boolean = false)
 }
 
 /** Estado de los permisos en texto, para guardarlo con cada evento. Lo implementa `platform/`. */

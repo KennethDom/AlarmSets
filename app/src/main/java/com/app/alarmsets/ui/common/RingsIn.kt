@@ -66,14 +66,25 @@ fun NoticeHost(modifier: Modifier = Modifier) {
 
 private const val NOTICE_MS = 3_000L
 
-/** Días, horas y minutos que faltan; los minutos se redondean hacia arriba (30 s → 1 minuto). */
-internal fun ringsIn(res: Resources, left: Duration): String {
+/** "La alarma sonará en …": días, horas y minutos que faltan; los minutos se redondean hacia arriba (30 s → 1 minuto). */
+internal fun ringsIn(res: Resources, left: Duration): String = res.getString(R.string.rings_in, durationText(res, left))
+
+/**
+ * Título grande del diseño Amplio. Desde 24 horas solo cuenta días de calendario ("Alarma en 3 días"),
+ * como el reloj del teléfono; antes, horas y minutos.
+ */
+internal fun heroIn(res: Resources, left: Duration, calendarDays: Long): String {
+    val text = if (left >= Duration.ofDays(1)) res.getQuantityString(R.plurals.days_count, calendarDays.toInt(), calendarDays.toInt())
+    else durationText(res, left)
+    return res.getString(R.string.hero_in, text)
+}
+
+private fun durationText(res: Resources, left: Duration): String {
     val total = ((left.seconds + 59) / 60).coerceAtLeast(1)
     val parts = listOf(
         R.plurals.days_count to total / 1440,
         R.plurals.hours_count to total % 1440 / 60,
         R.plurals.minutes_count to total % 60,
     ).filter { it.second > 0 }.map { (id, n) -> res.getQuantityString(id, n.toInt(), n.toInt()) }
-    val joined = if (parts.size == 1) parts[0] else res.getString(R.string.and_join, parts.dropLast(1).joinToString(", "), parts.last())
-    return res.getString(R.string.rings_in, joined)
+    return if (parts.size == 1) parts[0] else res.getString(R.string.and_join, parts.dropLast(1).joinToString(", "), parts.last())
 }

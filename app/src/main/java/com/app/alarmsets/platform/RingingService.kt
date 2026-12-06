@@ -24,11 +24,12 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.app.alarmsets.R
+import com.app.alarmsets.engine.AlarmReconciler
 import com.app.alarmsets.engine.EngineLock
+import com.app.alarmsets.engine.model.Reason
 import com.app.alarmsets.engine.RingSessionController
 import com.app.alarmsets.engine.Timeouts
 import com.app.alarmsets.engine.model.Alarm
-import com.app.alarmsets.engine.model.RingState
 import com.app.alarmsets.engine.ports.AlarmStore
 import com.app.alarmsets.engine.ports.EventType
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,19 +48,22 @@ import javax.inject.Inject
 
 /**
  * Suena con la app cerrada. No guarda estado propio: en cada orden vuelve a leer la sesión activa.
- * Es el dueño del temporizador del juego.
+ * Es el dueño del temporizador de 10 minutos y de la subida gradual del volumen.
  */
 @AndroidEntryPoint
 class RingingService : Service() {
     @Inject lateinit var store: AlarmStore
     @Inject lateinit var controller: RingSessionController
     @Inject lateinit var engineLock: EngineLock
+    @Inject lateinit var reconciler: AlarmReconciler
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val syncLock = Mutex()
     private var player: MediaPlayer? = null
     private var playingId: Long? = null
     private var volume = 1f
+    private var rampStart = 0L
+    private var rampMs = 0L
     /** Tiempo que la alarma lleva en pausa por una llamada; tiene tope para que nunca quede callada. */
     private var callPausedMs = 0L
     private var timerKey: Any? = null
@@ -79,6 +83,7 @@ class RingingService : Service() {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AlarmSets:ringing")
             .apply { acquire(60 * 60_000L) }
         scope.launch { tick() }
+        scope.launch { ramp() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -102,30 +107,45 @@ class RingingService : Service() {
             return@withLock
         }
         activeAlarmId = alarm.id
-        volume = Timeouts.volume(session)
         if (playingId != alarm.id) {
             stopSound()
             callPausedMs = 0
             playingId = alarm.id
+            rampMs = RingSettings(this).gradualSeconds * 1_000L
+            rampStart = SystemClock.elapsedRealtime()
+            volume = rampVolume()
             startSound(alarm)
             // Con el permiso de abrir sobre otras apps, la pantalla sale directo aunque el teléfono esté en uso (sin él, aviso arriba)
             if (opensDirectly()) startActivity(ringIntent())
         }
         player?.setVolume(volume, volume)
 
-        val key = Triple(alarm.id, session.state, session.timeoutCount)
+        // Cada vez que empieza a sonar (startedAt cambia) corren 10 minutos nuevos, también en la pantalla de emergencia.
+        val key = alarm.id to session.startedAt
         if (key != timerKey) {
             timerKey = key
-            timerAlarm = null
-            if (session.state == RingState.RINGING) {
-                timerEndsAt = SystemClock.elapsedRealtime() + Timeouts.gameMillis(alarm.dismissGameId, session.currentDifficulty)
-                store.setTimer(alarm.id, timerEndsAt)
-                timerAlarm = alarm.id
+            timerEndsAt = SystemClock.elapsedRealtime() + Timeouts.RING_LIMIT_MS
+            store.setTimer(alarm.id, timerEndsAt)
+            timerAlarm = alarm.id
+        }
+    }
+
+    /** Fracción del volumen de alarma del teléfono: de 0 a 1 en los segundos elegidos en Ajustes; sin subida, 1 desde el inicio. */
+    private fun rampVolume(): Float =
+        if (rampMs <= 0) 1f else ((SystemClock.elapsedRealtime() - rampStart).toFloat() / rampMs).coerceIn(0f, 1f)
+
+    private suspend fun ramp() {
+        while (scope.isActive) {
+            delay(RAMP_STEP_MS)
+            val v = rampVolume()
+            if (v != volume) {
+                volume = v
+                player?.setVolume(v, v)
             }
         }
     }
 
-    /** Cada segundo: llamadas (solo vibra y el tiempo no corre) y fin del tiempo del juego. */
+    /** Cada segundo: llamadas (solo vibra y el tiempo no corre) y fin de los 10 minutos. */
     private suspend fun tick() {
         while (scope.isActive) {
             delay(1_000)
@@ -148,6 +168,7 @@ class RingingService : Service() {
             timerAlarm = null
             try {
                 controller.onTimeout(id)
+                reconciler.reconcile(Reason.DATA_CHANGED) // programa cuándo vuelve a sonar si se pospuso sola
             } catch (e: Exception) {
                 if (timerAlarm == null) timerAlarm = id // falló: el siguiente segundo lo reintenta
                 throw e
@@ -276,6 +297,7 @@ class RingingService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val MAX_CALL_PAUSE_MS = 15 * 60_000L
         private const val ERROR_RETRY_MS = 1_000L
+        private const val RAMP_STEP_MS = 100L
         private val ALARM_AUDIO = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)

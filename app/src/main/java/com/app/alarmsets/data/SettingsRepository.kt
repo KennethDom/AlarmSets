@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.app.alarmsets.designs.Design
 import com.app.alarmsets.engine.model.GameIds
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -39,12 +40,15 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
     val defaultVibrate = store.data.map { it[DEFAULT_VIBRATE] ?: true }
     /** Juego para apagar las alarmas nuevas: el que se eligió en un primer uso anterior o, si no, el gesto del diseño. */
     val defaultGame = store.data.map { it[DEFAULT_GAME] ?: GameIds.DESIGN_DEFAULT }
+    /** Diseño activo; la pantalla que suena lo lee antes del primer desbloqueo para saber su gesto y su fondo. */
+    val design = store.data.map { Design.of(it[DESIGN]) }
     val onboarded = store.data.map { it[ONBOARDED] ?: false }
     /** Tras restaurar una copia, el primer uso solo repite los permisos. */
     val permissionsOnly = store.data.map { it[PERMISSIONS_ONLY] ?: false }
 
     suspend fun dismissLowVolumeWarning() = store.edit { it[LOW_VOLUME_DISMISSED] = true }
     suspend fun setTheme(mode: ThemeMode) = store.edit { it[THEME] = mode.name }
+    suspend fun setDesign(design: Design) = store.edit { it[DESIGN] = design.id }
     suspend fun setDefaultVibrate(on: Boolean) = store.edit { it[DEFAULT_VIBRATE] = on }
     suspend fun finishOnboarding() = store.edit {
         it[ONBOARDED] = true
@@ -67,6 +71,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
         val THEME = stringPreferencesKey("theme")
         val DEFAULT_VIBRATE = booleanPreferencesKey("defaultVibrate")
         val DEFAULT_GAME = stringPreferencesKey("defaultGame")
+        val DESIGN = stringPreferencesKey("designId")
         val ONBOARDED = booleanPreferencesKey("onboarded")
         val PERMISSIONS_ONLY = booleanPreferencesKey("permissionsOnly")
     }

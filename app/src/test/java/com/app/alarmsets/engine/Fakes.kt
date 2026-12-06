@@ -59,11 +59,14 @@ class FakeOutput : RingOutput {
     /** Lo que suena ahora, como lo vería el servicio en este proceso. */
     var ringing: Long? = null
     val missed = mutableListOf<Pair<Long, Long>>()
+    val unanswered = mutableListOf<Long>()
     override fun startRinging(alarmId: Long) { ringing = alarmId }
     override fun update(alarmId: Long) {}
     override fun stopRinging(alarmId: Long) { if (ringing == alarmId) ringing = null }
     override fun isRinging(alarmId: Long) = ringing == alarmId
-    override fun notifyMissed(alarmId: Long, at: Long) { missed += alarmId to at }
+    override fun notifyMissed(alarmId: Long, at: Long, unanswered: Boolean) {
+        if (unanswered) this.unanswered += alarmId else missed += alarmId to at
+    }
 }
 
 fun alarm(

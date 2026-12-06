@@ -30,6 +30,24 @@ class MigrationTest {
         }
     }
 
+    @Test fun from3To4KeepsAlarmsAndAddsDefaultBackground() {
+        helper.createDatabase(DB, 3).use {
+            it.execSQL(
+                "INSERT INTO alarms (id, groupId, hour, minute, days, enabled, label, dismissGameId, difficulty, snoozeMinutes, snoozeMax, ringtone, vibrate, skipUntil) " +
+                    "VALUES (3, NULL, 6, 30, 31, 1, 'Escuela', 'math', 'normal', 5, 3, NULL, 1, 0)"
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 4, true).use { db ->
+            db.query("SELECT label, hour, background FROM alarms WHERE id = 3").use { c ->
+                assertEquals(1, c.count)
+                c.moveToFirst()
+                assertEquals("Escuela", c.getString(0))
+                assertEquals(6, c.getInt(1))
+                assertEquals("dusk", c.getString(2))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test"
     }

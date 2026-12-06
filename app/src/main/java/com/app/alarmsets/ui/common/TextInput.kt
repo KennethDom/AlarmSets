@@ -42,6 +42,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.sp
 import com.app.alarmsets.ui.theme.LocalPalette
 
@@ -49,6 +51,7 @@ import com.app.alarmsets.ui.theme.LocalPalette
  * Campo de un nombre. Al tocarlo se selecciona todo en salvia, así la primera letra reemplaza lo que había,
  * y el texto de ejemplo se quita en cuanto se puede escribir.
  * [inline]: sin recuadro, a la derecha de su fila como el valor de las otras opciones; si no, recuadro a lo ancho.
+ * [underlined]: a lo ancho, sin recuadro y con una línea abajo (diseño Amplio).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -59,6 +62,7 @@ fun NameInput(
     maxLength: Int,
     modifier: Modifier = Modifier,
     inline: Boolean = false,
+    underlined: Boolean = false,
     focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     val p = LocalPalette.current
@@ -80,7 +84,7 @@ fun NameInput(
         }
     }
     val textAlign = if (inline) TextAlign.End else TextAlign.Start
-    val fontSize = if (inline) 13.sp else 14.sp
+    val fontSize = if (inline) 13.sp else if (underlined) 17.sp else 14.sp
     CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(p.accent, p.accent.copy(alpha = 0.4f))) {
         BasicTextField(
             field,
@@ -112,7 +116,11 @@ fun NameInput(
                 focused = it.isFocused
             },
             decorationBox = { inner ->
-                val box = if (inline) Modifier else Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.raised).heightIn(min = 48.dp).padding(horizontal = 12.dp)
+                val box = if (inline) Modifier
+                else if (underlined) Modifier.fillMaxWidth().heightIn(min = 52.dp).drawBehind {
+                    drawLine(if (focused) p.accent else p.outline, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+                }
+                else Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.raised).heightIn(min = 48.dp).padding(horizontal = 12.dp)
                 Box(box, contentAlignment = if (inline) Alignment.CenterEnd else Alignment.CenterStart) {
                     if (field.text.isEmpty() && !focused) Text(placeholder, color = p.muted, fontSize = fontSize)
                     inner()

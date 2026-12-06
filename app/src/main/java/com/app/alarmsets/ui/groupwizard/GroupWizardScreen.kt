@@ -1,6 +1,7 @@
 package com.app.alarmsets.ui.groupwizard
 
 import androidx.compose.runtime.setValue
+import com.app.alarmsets.ui.theme.pressScale
 import androidx.compose.runtime.getValue
 import com.app.alarmsets.ui.common.NameInput
 import androidx.compose.foundation.background
@@ -55,6 +56,11 @@ import com.app.alarmsets.ui.common.DayCircles
 import com.app.alarmsets.ui.common.FieldBox
 import com.app.alarmsets.ui.common.LineIcons
 import com.app.alarmsets.ui.common.OptionRow
+import com.app.alarmsets.designs.Design
+import com.app.alarmsets.engine.model.DEFAULT_BACKGROUND
+import com.app.alarmsets.ui.editor.BackgroundDialog
+import com.app.alarmsets.ui.editor.backgroundName
+import com.app.alarmsets.ui.theme.LocalDesign
 import com.app.alarmsets.ui.common.PrimaryButton
 import com.app.alarmsets.ui.common.SectionLabel
 import com.app.alarmsets.ui.common.TimePickerDialog
@@ -104,6 +110,7 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
     var difficulty by rememberSaveable { mutableStateOf(Difficulty.NORMAL) }
     var snoozeMinutes by rememberSaveable { mutableStateOf(5) }
     var snoozeMax by rememberSaveable { mutableStateOf(3) }
+    var background by rememberSaveable { mutableStateOf(DEFAULT_BACKGROUND) }
     var dialog by remember { mutableStateOf<String?>(null) }
     var conflicts by remember { mutableStateOf<List<Alarm>?>(null) }
     var capReached by remember { mutableStateOf(false) }
@@ -117,7 +124,7 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
     val times = rangeTimes(start, end, interval)
     val tooMany = times.size > MAX_RANGE_ALARMS
     val alarms = template?.let { t ->
-        times.map { t.copy(hour = it / 60, minute = it % 60, days = days, dismissGameId = game, difficulty = difficulty, snoozeMinutes = snoozeMinutes, snoozeMax = snoozeMax) }
+        times.map { t.copy(hour = it / 60, minute = it % 60, days = days, dismissGameId = game, difficulty = difficulty, snoozeMinutes = snoozeMinutes, snoozeMax = snoozeMax, background = background) }
     }.orEmpty()
 
     fun finish() = scope.launch {
@@ -142,6 +149,7 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
             Box(
                 Modifier
                     .size(48.dp)
+                    .pressScale()
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (on) p.accent else p.raised)
                     .selectable(on, role = Role.RadioButton) { icon = key }
@@ -178,6 +186,7 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
     SectionLabel(stringResource(R.string.options_for_all))
     OptionRow(stringResource(R.string.dismiss_with), gameSummary(game, difficulty), { dialog = "game" })
     OptionRow(stringResource(R.string.snooze_minutes), stringResource(R.string.snooze_summary, snoozeMinutes, snoozeMax), { dialog = "snooze" })
+    if (LocalDesign.current == Design.WIDE) OptionRow(stringResource(R.string.ring_background), backgroundName(background), { dialog = "background" })
 
     Spacer(Modifier.height(18.dp))
     PrimaryButton(
@@ -192,6 +201,7 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
         "every" -> ChoiceDialog(stringResource(R.string.every), intervals.map { "$it min" }, intervals.indexOf(interval), { interval = intervals[it]; dialog = null }, { dialog = null })
         "game" -> GameDialog(vm.gameChoices, game, difficulty, { g, d -> game = g; difficulty = d }, { dialog = null })
         "snooze" -> SnoozeDialog(snoozeMinutes, snoozeMax, { m, n -> snoozeMinutes = m; snoozeMax = n }, { dialog = null })
+        "background" -> BackgroundDialog(background, { background = it }, { dialog = null })
     }
     conflicts?.let { list ->
         ConflictsDialog(list.map { formatTime(it.hour, it.minute, is24) }, { conflicts = null; finish() }, { conflicts = null })

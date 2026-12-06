@@ -1,6 +1,20 @@
 package com.app.alarmsets.ui.settings
 
+import kotlin.math.roundToInt
+import com.app.alarmsets.ui.common.ChoiceDialog
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Slider
+import com.app.alarmsets.platform.RingSettings
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.app.Activity
+import com.app.alarmsets.ui.theme.pressScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +57,8 @@ import com.app.alarmsets.data.ThemeMode
 import com.app.alarmsets.platform.AppLanguage
 import com.app.alarmsets.platform.HealthCheck
 import com.app.alarmsets.ui.common.OptionRow
+import com.app.alarmsets.ui.common.DesignCards
+import com.app.alarmsets.designs.Design
 import com.app.alarmsets.ui.common.appLanguages
 import com.app.alarmsets.ui.common.currentLanguageTag
 import com.app.alarmsets.ui.common.ScreenTitle
@@ -61,24 +77,50 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val health: HealthCheck,
+    @ApplicationContext context: Context,
 ) : ViewModel() {
+    private val ring = RingSettings(context)
+    val volumeMax = ring.volumeMax
+    val volume = MutableStateFlow(ring.volume)
+    val gradualSeconds = MutableStateFlow(ring.gradualSeconds)
     val theme = settings.theme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
     val vibrate = settings.defaultVibrate.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val design = settings.design.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val problemCount = MutableStateFlow(0)
 
     fun refresh() {
         problemCount.value = health.items().count { !it.ok }
+        volume.value = ring.volume // pudo cambiar con los botones del teléfono
+    }
+
+    fun setVolume(step: Int) {
+        ring.volume = step
+        volume.value = ring.volume
+    }
+
+    fun setGradual(seconds: Int) {
+        ring.gradualSeconds = seconds
+        gradualSeconds.value = seconds
     }
 
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { settings.setTheme(mode) }
+    fun setDesign(design: Design) = viewModelScope.launch { settings.setDesign(design) }
     fun setVibrate(on: Boolean) = viewModelScope.launch { settings.setDefaultVibrate(on) }
 }
+
+@Composable
+private fun gradualName(seconds: Int) =
+    if (seconds == 0) stringResource(R.string.never) else pluralStringResource(R.plurals.seconds_count, seconds, seconds)
 
 @Composable
 fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: SettingsViewModel = hiltViewModel()) {
     val theme by vm.theme.collectAsStateWithLifecycle()
     val vibrate by vm.vibrate.collectAsStateWithLifecycle()
+    val design by vm.design.collectAsStateWithLifecycle()
     val problems by vm.problemCount.collectAsStateWithLifecycle()
+    val volume by vm.volume.collectAsStateWithLifecycle()
+    val gradual by vm.gradualSeconds.collectAsStateWithLifecycle()
+    var gradualDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val p = LocalPalette.current
     val language = currentLanguageTag()
@@ -96,6 +138,11 @@ fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: Sett
             theme.ordinal, { vm.setTheme(ThemeMode.entries[it]) },
         )
 
+        design?.let {
+            SectionLabel(stringResource(R.string.design))
+            DesignCards(it, vm::setDesign)
+        }
+
         SectionLabel(stringResource(R.string.language))
         appLanguages.forEach { (tag, flag, name) ->
             val on = tag == language
@@ -104,6 +151,8 @@ fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: Sett
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
+                        .pressScale()
+                        .clip(RoundedCornerShape(12.dp))
                         .selectable(on, role = Role.RadioButton) { if (!on) AppLanguage.set(context as Activity, tag) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -117,7 +166,27 @@ fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: Sett
         }
 
         SectionLabel(stringResource(R.string.sound))
+        val volumeLabel = stringResource(R.string.alarm_volume)
+        Text(volumeLabel, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+        Slider(
+            volume.toFloat(), { vm.setVolume(it.roundToInt()) },
+            Modifier.fillMaxWidth().semantics { contentDescription = volumeLabel },
+            valueRange = 0f..vm.volumeMax.toFloat(), steps = (vm.volumeMax - 1).coerceAtLeast(0),
+            colors = SliderDefaults.colors(
+                thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.raised,
+                activeTickColor = p.onAccent, inactiveTickColor = p.sub,
+            ),
+        )
+        HorizontalDivider(color = p.divider)
+        OptionRow(stringResource(R.string.gradual_volume), gradualName(gradual), { gradualDialog = true })
         SwitchRow(stringResource(R.string.vibrate), vibrate, vm::setVibrate)
+        if (gradualDialog) {
+            val choices = RingSettings.GRADUAL_CHOICES
+            ChoiceDialog(
+                stringResource(R.string.gradual_volume), choices.map { gradualName(it) }, choices.indexOf(gradual),
+                { vm.setGradual(choices[it]); gradualDialog = false }, { gradualDialog = false },
+            )
+        }
 
         SectionLabel(stringResource(R.string.alarms))
         OptionRow(

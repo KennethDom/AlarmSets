@@ -1,6 +1,7 @@
 package com.app.alarmsets.ui.editor
 
 import androidx.compose.runtime.setValue
+import com.app.alarmsets.ui.theme.pressScale
 import androidx.compose.runtime.getValue
 import com.app.alarmsets.ui.common.NameInput
 import androidx.compose.ui.focus.FocusRequester
@@ -54,6 +55,8 @@ import com.app.alarmsets.ui.common.rememberTonePicker
 import com.app.alarmsets.ui.common.timeParts
 import com.app.alarmsets.ui.common.toneName
 import com.app.alarmsets.ui.theme.LocalPalette
+import com.app.alarmsets.ui.theme.LocalDesign
+import com.app.alarmsets.designs.Design
 import kotlinx.coroutines.launch
 
 /**
@@ -71,10 +74,17 @@ fun AlarmSheet(alarmId: Long, onClose: () -> Unit, vm: AlarmEditorViewModel = hi
     var dialog by remember { mutableStateOf<String?>(null) }
     val pickTone = rememberTonePicker { uri -> vm.edit { it.copy(ringtone = uri) } }
     val save = rememberSave(vm, groups) { onClose() }
+    val wide = LocalDesign.current == Design.WIDE
 
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = p.card) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = if (wide) p.bg else p.card) {
         // Mientras carga, o si aún tiene la alarma anterior, no se muestra nada
         val alarm = draft?.takeIf { it.id == alarmId } ?: return@ModalBottomSheet
+        if (wide) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                WideAlarmEditor(vm, alarm, groups, save, onCancel = onClose, onDelete = { scope.launch { vm.delete(); onClose() } })
+            }
+            return@ModalBottomSheet
+        }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
             val (time, amPm) = timeParts(alarm.hour, alarm.minute, is24Hour())
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -83,7 +93,7 @@ fun AlarmSheet(alarmId: Long, onClose: () -> Unit, vm: AlarmEditorViewModel = hi
                         append(time)
                         if (amPm != null) withStyle(SpanStyle(fontSize = 18.sp, color = p.sub)) { append(" $amPm") }
                     },
-                    Modifier.weight(1f).clickable(role = Role.Button) { dialog = "time" },
+                    Modifier.weight(1f).pressScale().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { dialog = "time" },
                     style = MaterialTheme.typography.displayMedium.copy(fontSize = 52.sp),
                 )
                 Pill(stringResource(R.string.edit), p.raised, p.text) { dialog = "time" }
@@ -128,6 +138,7 @@ private fun Pill(text: String, background: Color, color: Color, onClick: () -> U
     Text(
         text,
         Modifier
+            .pressScale()
             .clip(RoundedCornerShape(50))
             .background(background)
             .clickable(role = Role.Button, onClick = onClick)
@@ -140,14 +151,14 @@ private fun Pill(text: String, background: Color, color: Color, onClick: () -> U
 /** Una fila del bloque de opciones: ícono, nombre y valor a la derecha. Las filas van pegadas, con una línea entre ellas. */
 @Composable
 private fun SheetRow(icon: ImageVector, label: String, value: String, last: Boolean = false, onClick: () -> Unit) {
-    RowShell(icon, label, last, Modifier.clickable(onClick = onClick)) {
+    RowShell(icon, label, last, Modifier.pressScale().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)) {
         Text(value, Modifier.padding(start = 12.dp), color = LocalPalette.current.sub, fontSize = 13.sp, maxLines = 1)
     }
 }
 
 @Composable
 private fun SheetSwitchRow(icon: ImageVector, label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    RowShell(icon, label, false, Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange)) {
+    RowShell(icon, label, false, Modifier.pressScale().clip(RoundedCornerShape(14.dp)).toggleable(checked, role = Role.Switch, onValueChange = onChange)) {
         Switch(checked = checked, onCheckedChange = null)
     }
 }

@@ -183,11 +183,6 @@
         <item quantity="many">%1$d alarmes coïncident avec %2$s</item>
         <item quantity="other">%1$d alarmes coïncident avec %2$s</item>
     </plurals>
-    <plurals name="seconds_left">
-        <item quantity="one">Il reste %1$d seconde pour résoudre</item>
-        <item quantity="many">Il reste %1$d secondes pour résoudre</item>
-        <item quantity="other">Il reste %1$d secondes pour résoudre</item>
-    </plurals>
     <plurals name="days_count">
         <item quantity="one">%1$d jour</item>
         <item quantity="many">%1$d jours</item>
@@ -208,4 +203,34 @@
         <item quantity="many">%1$d problèmes</item>
         <item quantity="other">%1$d problèmes</item>
     </plurals>
+    <string name="design">Design</string>
+    <string name="design_title">Choisissez le design de l\'app</string>
+    <string name="design_sub">Vous pourrez le changer dans les réglages</string>
+    <string name="design_classic">Classique</string>
+    <string name="design_wide">Ample</string>
+    <string name="ring_background">Fond de l\'alarme</string>
+    <string name="bg_dusk">Crépuscule</string>
+    <string name="bg_sage">Sauge</string>
+    <string name="bg_dawn">Aube</string>
+    <string name="bg_ember">Braise</string>
+    <string name="bg_night">Nuit</string>
+    <string name="hero_in">Alarme dans %1$s</string>
+    <string name="hero_none">Aucune alarme active</string>
+    <string name="snooze_pick">Répéter %1$d min</string>
+    <string name="snooze_less">Moins de minutes</string>
+    <string name="snooze_more">Plus de minutes</string>
+    <string name="group_active">%1$d sur %2$d actives</string>
+    <string name="wheel_hour">Heure</string>
+    <string name="wheel_minute">Minutes</string>
+    <string name="wheel_am_pm">AM ou PM</string>
+    <string name="alarm_volume">Volume de l’alarme</string>
+    <string name="gradual_volume">Augmenter le volume progressivement</string>
+    <string name="never">Jamais</string>
+    <plurals name="seconds_count">
+        <item quantity="one">%1$d seconde</item>
+        <item quantity="many">%1$d secondes</item>
+        <item quantity="other">%1$d secondes</item>
+    </plurals>
+    <string name="unanswered_title">Vous n’avez pas arrêté l’alarme de %1$s</string>
+    <string name="unanswered_text">Elle a sonné sans réponse et s’est arrêtée seule</string>
 </resources>

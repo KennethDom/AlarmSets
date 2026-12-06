@@ -1,6 +1,7 @@
 package com.app.alarmsets.ui.home
 
 import java.time.Duration
+import com.app.alarmsets.ui.theme.pressScale
 import androidx.compose.material3.ButtonDefaults
 import com.app.alarmsets.ui.common.Notice
 import com.app.alarmsets.ui.theme.onSage
@@ -83,7 +84,10 @@ import com.app.alarmsets.ui.common.ScreenTitle
 import com.app.alarmsets.ui.common.timeParts
 import com.app.alarmsets.ui.common.showNextRing
 import com.app.alarmsets.ui.editor.AlarmSheet
+import com.app.alarmsets.designs.Design
+import com.app.alarmsets.ui.theme.LocalDesign
 import com.app.alarmsets.ui.theme.LocalPalette
+import androidx.compose.foundation.lazy.itemsIndexed
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -184,14 +188,16 @@ fun HomeScreen(
         }
     }
 
+    val wide = LocalDesign.current == Design.WIDE
     Box(modifier.fillMaxSize()) {
         val data = home ?: return@Box
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            // Amplio: las alarmas sin grupo van pegadas en una sola tarjeta; cada pieza pone su propio espacio.
+            verticalArrangement = Arrangement.spacedBy(if (wide) 0.dp else 10.dp),
         ) {
-            item { ScreenTitle(stringResource(R.string.alarms)) }
+            item { if (wide) WideHero(data, now) else ScreenTitle(stringResource(R.string.alarms)) }
             val shown = problems.filter { it.key != "volume" || !volumeDismissed }
             if (shown.isNotEmpty()) item { ProblemsCard(shown, onStatus, vm::dismissVolumeWarning) }
             if (data.groups.isEmpty() && data.ungrouped.isEmpty()) item { EmptyHint() }
@@ -199,36 +205,51 @@ fun HomeScreen(
             for ((group, alarms) in data.groups) {
                 val key = "g${group.id}"
                 item(key = key) {
-                    DragSlot(drag, key, alarmId = null, onDrop) {
+                    val onToggleAlarm: (Long, Boolean) -> Unit = { id, on ->
+                        vm.setAlarmEnabled(id, on)
+                        if (on && group.enabled) alarms.firstOrNull { it.id == id }?.let(context::showNextRing)
+                    }
+                    if (wide) DragSlot(drag, key, alarmId = null, onDrop) {
+                        // Amplio: abierto de entrada, como el reloj del teléfono.
+                        val open = expanded[key] != false
+                        WideGroup(
+                            group, alarms, LineIcons.group(group.icon), open, onExpand = { expanded[key] = !open },
+                            onToggle = { onToggleGroup(group, it) }, onAdd = { onNewAlarm(group.id) }, onEdit = { sheetFor = it },
+                            onToggleAlarm = onToggleAlarm, onDelete = { deleting = group to alarms.size },
+                        )
+                    } else DragSlot(drag, key, alarmId = null, onDrop) {
                         GroupCard(
                             icon = LineIcons.group(group.icon), name = group.name, alarms = alarms, group = group, now = now, snoozed = data.snoozedUntil,
                             expanded = expanded[key] == true, onExpand = { expanded[key] = expanded[key] != true },
                             onToggle = { onToggleGroup(group, it) },
                             onAdd = { onNewAlarm(group.id) }, onEdit = { sheetFor = it },
-                            onToggleAlarm = { id, on ->
-                                vm.setAlarmEnabled(id, on)
-                                if (on && group.enabled) alarms.firstOrNull { it.id == id }?.let(context::showNextRing)
-                            },
+                            onToggleAlarm = onToggleAlarm,
                             onDelete = { deleting = group to alarms.size },
                         )
                     }
                 }
             }
             // Sin grupo: cada alarma es su propia tarjeta (decisión del autor, 2026-12-03). Toda alarma se edita en la misma hoja
-            items(data.ungrouped, key = { "a${it.id}" }) { alarm ->
+            itemsIndexed(data.ungrouped, key = { _, it -> "a${it.id}" }) { i, alarm ->
+                val onToggle: (Boolean) -> Unit = { on ->
+                    vm.setAlarmEnabled(alarm.id, on)
+                    if (on) context.showNextRing(alarm)
+                }
+                val onSkip = {
+                    vm.skipNext(alarm.id)
+                    // El aviso dice cuándo vuelve a sonar, ya sin la descartada.
+                    nextTrigger(alarm, ZonedDateTime.now())?.let { context.showNextRing(alarm.copy(skipUntil = it.toEpochMilli())) }
+                    Unit
+                }
                 DragSlot(drag, "a${alarm.id}", alarm.id, onDrop) {
-                    AlarmCard(
-                        alarm, now, data.snoozedUntil, onClick = { sheetFor = alarm.id },
-                        onToggle = { on ->
-                            vm.setAlarmEnabled(alarm.id, on)
-                            if (on) context.showNextRing(alarm)
-                        },
-                        onSkip = {
-                            vm.skipNext(alarm.id)
-                            // El aviso dice cuándo vuelve a sonar, ya sin la descartada.
-                            nextTrigger(alarm, ZonedDateTime.now())?.let { context.showNextRing(alarm.copy(skipUntil = it.toEpochMilli())) }
-                        },
-                    )
+                    if (wide) {
+                        WideUngroupedRow(
+                            alarm, now, data.snoozedUntil, first = i == 0, last = i == data.ungrouped.lastIndex,
+                            onClick = { sheetFor = alarm.id }, onToggle = onToggle, onSkip = onSkip,
+                        )
+                    } else {
+                        AlarmCard(alarm, now, data.snoozedUntil, onClick = { sheetFor = alarm.id }, onToggle = onToggle, onSkip = onSkip)
+                    }
                 }
             }
         }
@@ -291,6 +312,7 @@ private fun GroupCard(
         Column(
             Modifier
                 .fillMaxWidth()
+                .pressScale()
                 .clip(RoundedCornerShape(18.dp))
                 .background(p.card)
                 .clickable(onClick = onExpand)
@@ -370,17 +392,12 @@ private fun AlarmCard(
     val on = alarm.enabled
     val fg = if (on) p.onAccent else p.text
     val sub = if (on) p.onAccent.copy(alpha = 0.8f) else p.sub
-    val days = if (alarm.days != 0) daysSummary(alarm.days) else when (next?.let { daysFrom(now, it) }) {
-        null -> stringResource(R.string.once_unscheduled)
-        0L -> stringResource(R.string.once_today)
-        else -> stringResource(R.string.once_tomorrow)
-    }
-    // "Descartar" la que viene en las próximas 24 horas (solo las que se repiten); ya descartada, el botón se va.
-    val skipped = on && alarm.skipUntil > now.toInstant().toEpochMilli()
-    val canSkip = on && alarm.days != 0 && !skipped && next != null && Duration.between(now.toInstant(), next) <= SKIP_WINDOW
+    val days = if (alarm.days != 0) daysSummary(alarm.days) else onceText(next, now)
+    val canSkip = canSkip(alarm, now, next)
     Column(
         Modifier
             .fillMaxWidth()
+            .pressScale()
             .clip(RoundedCornerShape(18.dp))
             .background(if (on) p.accent else p.card)
             .clickable(onClick = onClick)
@@ -414,12 +431,26 @@ private fun AlarmCard(
 
 private val SKIP_WINDOW = Duration.ofHours(24)
 
+/** "Descartar" la que viene en las próximas 24 horas (solo las que se repiten); ya descartada, el botón se va. */
+internal fun canSkip(alarm: Alarm, now: ZonedDateTime, next: Instant?): Boolean {
+    val skipped = alarm.enabled && alarm.skipUntil > now.toInstant().toEpochMilli()
+    return alarm.enabled && alarm.days != 0 && !skipped && next != null && Duration.between(now.toInstant(), next) <= SKIP_WINDOW
+}
+
+/** Alarma de una vez: "Hoy", "Mañana" o "Sin programar". */
+@Composable
+internal fun onceText(next: Instant?, now: ZonedDateTime): String = when (next?.let { daysFrom(now, it) }) {
+    null -> stringResource(R.string.once_unscheduled)
+    0L -> stringResource(R.string.once_today)
+    else -> stringResource(R.string.once_tomorrow)
+}
+
 /** Lo mismo que programa el reconciliador: la hora normal o la pospuesta, la que llegue antes. */
-private fun nextRing(alarm: Alarm, now: ZonedDateTime, snoozed: Map<Long, Long>): Instant? =
+internal fun nextRing(alarm: Alarm, now: ZonedDateTime, snoozed: Map<Long, Long>): Instant? =
     listOfNotNull(nextTrigger(alarm, now), snoozed[alarm.id]?.let(Instant::ofEpochMilli)).minOrNull()
 
 /** Días de calendario de [now] a [at]: 0 hoy, 1 mañana. */
-private fun daysFrom(now: ZonedDateTime, at: Instant): Long =
+internal fun daysFrom(now: ZonedDateTime, at: Instant): Long =
     at.atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay() - now.toLocalDate().toEpochDay()
 
 /** "Siguiente: hoy a las 6:30 a. m.", "mañana a las…" o "el lunes a las…". */
@@ -441,7 +472,7 @@ private fun AlarmLine(alarm: Alarm, groupOff: Boolean, onClick: () -> Unit, onTo
     Column {
         HorizontalDivider(color = p.divider)
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(vertical = 6.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).pressScale().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).alpha(if (willRing) 1f else 0.5f)) {
@@ -457,7 +488,7 @@ private fun AlarmLine(alarm: Alarm, groupOff: Boolean, onClick: () -> Unit, onTo
 
 /** Interruptor con los colores de la paleta actual, para que se vea también sobre salvia. */
 @Composable
-private fun paletteSwitch(): SwitchColors {
+internal fun paletteSwitch(): SwitchColors {
     val p = LocalPalette.current
     return SwitchDefaults.colors(
         checkedTrackColor = p.switchOn, checkedThumbColor = p.onAccent, checkedBorderColor = p.switchOn,

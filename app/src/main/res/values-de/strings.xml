@@ -179,10 +179,6 @@
         <item quantity="one">%1$d Wecker überschneidet sich mit %2$s</item>
         <item quantity="other">%1$d Wecker überschneiden sich mit %2$s</item>
     </plurals>
-    <plurals name="seconds_left">
-        <item quantity="one">Noch %1$d Sekunde zum Lösen</item>
-        <item quantity="other">Noch %1$d Sekunden zum Lösen</item>
-    </plurals>
     <plurals name="days_count">
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tagen</item>
@@ -199,4 +195,33 @@
         <item quantity="one">%1$d Problem</item>
         <item quantity="other">%1$d Probleme</item>
     </plurals>
+    <string name="design">Stil</string>
+    <string name="design_title">Wähle den Stil der App</string>
+    <string name="design_sub">Du kannst ihn später in den Einstellungen ändern</string>
+    <string name="design_classic">Klassisch</string>
+    <string name="design_wide">Weit</string>
+    <string name="ring_background">Hintergrund des Weckers</string>
+    <string name="bg_dusk">Abend</string>
+    <string name="bg_sage">Salbei</string>
+    <string name="bg_dawn">Morgen</string>
+    <string name="bg_ember">Glut</string>
+    <string name="bg_night">Nacht</string>
+    <string name="hero_in">Wecker in %1$s</string>
+    <string name="hero_none">Keine Wecker an</string>
+    <string name="snooze_pick">Schlummern %1$d Min.</string>
+    <string name="snooze_less">Weniger Minuten</string>
+    <string name="snooze_more">Mehr Minuten</string>
+    <string name="group_active">%1$d von %2$d an</string>
+    <string name="wheel_hour">Stunde</string>
+    <string name="wheel_minute">Minuten</string>
+    <string name="wheel_am_pm">AM oder PM</string>
+    <string name="alarm_volume">Weckerlautstärke</string>
+    <string name="gradual_volume">Lautstärke langsam erhöhen</string>
+    <string name="never">Nie</string>
+    <plurals name="seconds_count">
+        <item quantity="one">%1$d Sekunde</item>
+        <item quantity="other">%1$d Sekunden</item>
+    </plurals>
+    <string name="unanswered_title">Du hast den Wecker um %1$s nicht ausgeschaltet</string>
+    <string name="unanswered_text">Er hat ohne Antwort geklingelt und sich selbst ausgeschaltet</string>
 </resources>

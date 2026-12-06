@@ -1,6 +1,5 @@
 package com.app.alarmsets.engine
 
-import com.app.alarmsets.engine.model.GameIds
 import com.app.alarmsets.engine.model.RingSession
 import com.app.alarmsets.engine.model.RingState
 import com.app.alarmsets.engine.ports.AlarmScheduler
@@ -44,6 +43,7 @@ class RingSessionController @Inject constructor(
             alarmId = alarmId,
             state = RingState.RINGING,
             snoozeCount = existing?.snoozeCount ?: 0,
+            timeoutCount = existing?.timeoutCount ?: 0, // las veces que ya se pospuso sola
             currentDifficulty = alarm.difficulty,
             startedAt = now,
         )
@@ -54,19 +54,32 @@ class RingSessionController @Inject constructor(
         }
     }
 
+    /**
+     * Sonó [Timeouts.RING_LIMIT_MS] sin que nadie la apagara: se pospone sola [Timeouts.AUTO_SNOOZES] veces
+     * (sin gastar las del usuario) y después se apaga con un aviso. Después hay que llamar a `reconcile()`.
+     */
     suspend fun onTimeout(alarmId: Long) = locked {
-        val s = store.session(alarmId)?.takeIf { it.state == RingState.RINGING } ?: return@locked
+        val s = store.session(alarmId)?.takeIf { it.isActive } ?: return@locked
         val alarm = store.alarm(alarmId) ?: return@locked
         store.log(EventType.TIMEOUT, alarmId, "")
-        val count = s.timeoutCount + 1
-        val next = if (GameIds.isGesture(alarm.dismissGameId)) {
-            if (count >= Timeouts.GESTURE_MAX_TIMEOUTS) s.copy(state = RingState.EMERGENCY_HOLD) else s
+        if (s.timeoutCount < Timeouts.AUTO_SNOOZES) {
+            output.stopRinging(alarmId)
+            scheduler.cancelWatchdog(alarmId)
+            store.saveSession(
+                s.copy(
+                    state = RingState.SNOOZED,
+                    timeoutCount = s.timeoutCount + 1,
+                    currentDifficulty = alarm.difficulty,
+                    nextFireAt = clock.millis() + alarm.snoozeMinutes * 60_000L,
+                    timerEndsAt = null,
+                )
+            )
+            promoteQueued()
         } else {
-            val easier = s.currentDifficulty.easier()
-            if (easier == null) s.copy(state = RingState.EMERGENCY_HOLD) else s.copy(currentDifficulty = easier)
+            store.turnOffIfOneShot(alarmId)
+            output.notifyMissed(alarmId, s.startedAt, unanswered = true)
+            endActive(alarmId)
         }
-        store.saveSession(next.copy(timeoutCount = count, timerEndsAt = null))
-        output.update(alarmId)
     }
 
     suspend fun onSolved(alarmId: Long) = locked {
@@ -76,7 +89,8 @@ class RingSessionController @Inject constructor(
         endActive(s.alarmId)
     }
 
-    suspend fun onSnooze(alarmId: Long) = locked {
+    /** [minutes]: los que eligió en la pantalla que suena (diseño Amplio); null = los de la alarma. */
+    suspend fun onSnooze(alarmId: Long, minutes: Int? = null) = locked {
         val s = store.session(alarmId)?.takeIf { it.isActive } ?: return@locked
         val alarm = store.alarm(alarmId) ?: return@locked
         if (s.snoozeCount >= alarm.snoozeMax) return@locked
@@ -89,7 +103,7 @@ class RingSessionController @Inject constructor(
                 snoozeCount = s.snoozeCount + 1,
                 timeoutCount = 0,
                 currentDifficulty = alarm.difficulty,
-                nextFireAt = clock.millis() + alarm.snoozeMinutes * 60_000L,
+                nextFireAt = clock.millis() + (minutes?.coerceIn(1, MAX_SNOOZE_MINUTES) ?: alarm.snoozeMinutes) * 60_000L,
                 timerEndsAt = null,
             )
         )
@@ -186,10 +200,12 @@ class RingSessionController @Inject constructor(
             next.copy(
                 state = RingState.RINGING,
                 queuedAt = null,
-                timeoutCount = 0,
                 currentDifficulty = alarm?.difficulty ?: next.currentDifficulty,
                 startedAt = clock.millis(),
             )
         )
     }
 }
+
+/** Tope al elegir los minutos de aplazar en la pantalla que suena. */
+const val MAX_SNOOZE_MINUTES = 60

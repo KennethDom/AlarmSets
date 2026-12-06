@@ -53,23 +53,11 @@ object Timeouts {
     const val WATCHDOG_AFTER_CRASH_MS = 2_000L
     const val MISSED_GRACE_MS = 2 * 60_000L
     const val STALE_SESSION_MS = 2 * 60 * 60_000L
-    const val GESTURE_MAX_TIMEOUTS = 2
     const val EMERGENCY_HOLD_MS = 3_000L
-
-    fun gameMillis(gameId: String, difficulty: Difficulty): Long = when {
-        GameIds.isGesture(gameId) -> 30_000L
-        difficulty == Difficulty.EASY -> 30_000L
-        difficulty == Difficulty.NORMAL -> 45_000L
-        else -> 60_000L
-    }
-
-    /** Fracción del volumen de alarma del usuario: 40 % → 70 % → 100 %. */
-    fun volume(session: RingSession): Float = when {
-        session.state == RingState.EMERGENCY_HOLD -> 1f
-        session.timeoutCount == 0 -> 0.4f
-        session.timeoutCount == 1 -> 0.7f
-        else -> 1f
-    }
+    /** Si nadie la apaga en este tiempo, se pospone sola; la siguiente vez, se apaga (como los relojes de los teléfonos). */
+    const val RING_LIMIT_MS = 10 * 60_000L
+    /** Veces que se pospone sola antes de apagarse; no gastan las del usuario. */
+    const val AUTO_SNOOZES = 1
 }
 
 /** El único punto de orden del motor: reconciliador y controlador de sesiones nunca se pisan. */

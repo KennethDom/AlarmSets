@@ -121,7 +121,8 @@ private fun BalloonView(color: Color, popping: Boolean, label: String, modifier:
                 scaleY = scale
                 alpha = if (pop.value < 0.4f) 1f else 1f - (pop.value - 0.4f) / 0.6f
             }
-            .clickable(enabled = !popping, role = Role.Button, onClick = onPop)
+            // Sin gris al tocar: el área táctil es un rectángulo y el globo ya tiene su animación al reventar.
+            .clickable(interactionSource = null, indication = null, enabled = !popping, role = Role.Button, onClick = onPop)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {

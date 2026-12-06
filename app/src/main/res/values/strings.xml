@@ -186,10 +186,6 @@
         <item quantity="one">%1$d alarm matches %2$s</item>
         <item quantity="other">%1$d alarms match %2$s</item>
     </plurals>
-    <plurals name="seconds_left">
-        <item quantity="one">%1$d second left to solve</item>
-        <item quantity="other">%1$d seconds left to solve</item>
-    </plurals>
     <plurals name="days_count">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
@@ -206,4 +202,33 @@
         <item quantity="one">%1$d problem</item>
         <item quantity="other">%1$d problems</item>
     </plurals>
+    <string name="design">Design</string>
+    <string name="design_title">Choose the app design</string>
+    <string name="design_sub">You can change it later in Settings</string>
+    <string name="design_classic">Classic</string>
+    <string name="design_wide">Wide</string>
+    <string name="ring_background">Alarm background</string>
+    <string name="bg_dusk">Dusk</string>
+    <string name="bg_sage">Sage</string>
+    <string name="bg_dawn">Dawn</string>
+    <string name="bg_ember">Ember</string>
+    <string name="bg_night">Night</string>
+    <string name="hero_in">Alarm in %1$s</string>
+    <string name="hero_none">No alarms on</string>
+    <string name="snooze_pick">Snooze %1$d min</string>
+    <string name="snooze_less">Fewer minutes</string>
+    <string name="snooze_more">More minutes</string>
+    <string name="group_active">%1$d of %2$d on</string>
+    <string name="wheel_hour">Hour</string>
+    <string name="wheel_minute">Minutes</string>
+    <string name="wheel_am_pm">AM or PM</string>
+    <string name="alarm_volume">Alarm volume</string>
+    <string name="gradual_volume">Gradually increase volume</string>
+    <string name="never">Never</string>
+    <plurals name="seconds_count">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="unanswered_title">You didn’t turn off your %1$s alarm</string>
+    <string name="unanswered_text">It rang with no answer and turned itself off</string>
 </resources>

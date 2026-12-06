@@ -1,6 +1,8 @@
 package com.app.alarmsets
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import android.content.ComponentName
+import com.app.alarmsets.ui.theme.pressScale
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -8,6 +10,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.app.alarmsets.designs.Design
+import com.app.alarmsets.ui.theme.LocalDesign
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -90,11 +99,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val theme by settings.theme.collectAsStateWithLifecycle(initialValue = null)
+            val design by settings.design.collectAsStateWithLifecycle(initialValue = null)
             val onboarded by settings.onboarded.collectAsStateWithLifecycle(initialValue = null)
             val ready = onboarded ?: return@setContent
             // Se decide una vez: al terminar el primer uso, la navegación ya lo saca de ahí.
             val start = rememberSaveable { if (ready) HOME else ONBOARDING }
-            AlarmSetsTheme(theme ?: return@setContent) {
+            AlarmSetsTheme(theme ?: return@setContent, design ?: return@setContent) {
                 App(start, openStatus = openStatus && start == HOME, onStatusOpened = { openStatus = false })
             }
         }
@@ -129,7 +139,11 @@ private fun App(start: String, openStatus: Boolean, onStatusOpened: () -> Unit) 
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     Scaffold(
         containerColor = LocalPalette.current.bg,
-        bottomBar = { if (route in listOf(HOME, ADD, SETTINGS)) BottomBar(route!!) { nav.goTab(it) } },
+        bottomBar = {
+            if (route in listOf(HOME, ADD, SETTINGS)) {
+                if (LocalDesign.current == Design.WIDE) PillBar(route!!) { nav.goTab(it) } else BottomBar(route!!) { nav.goTab(it) }
+            }
+        },
     ) { padding ->
         val m = Modifier.padding(padding)
         NavHost(nav, startDestination = start) {
@@ -186,7 +200,7 @@ private fun RowScope.NavItem(icon: TabIcon, label: String, selected: Boolean, bi
     val p = LocalPalette.current
     var taps by remember { mutableIntStateOf(0) }
     Column(
-        Modifier.weight(1f).selectable(selected, role = Role.Tab) { taps++; onClick() }.padding(top = 6.dp),
+        Modifier.weight(1f).pressScale().clip(RoundedCornerShape(16.dp)).selectable(selected, role = Role.Tab) { taps++; onClick() }.padding(top = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (big) {
@@ -202,5 +216,32 @@ private fun RowScope.NavItem(icon: TabIcon, label: String, selected: Boolean, bi
             }
         }
         Text(label, Modifier.padding(top = 2.dp), color = if (selected) p.accent else p.muted, fontSize = 12.sp)
+    }
+}
+
+private val tabs = listOf(Triple(HOME, TabIcon.HOME, R.string.tab_home), Triple(ADD, TabIcon.ADD, R.string.tab_add), Triple(SETTINGS, TabIcon.SETTINGS, R.string.tab_settings))
+
+/** Barra del diseño Amplio: una píldora flotante solo con íconos; la pestaña actual va en otra píldora más clara. */
+@Composable
+private fun PillBar(selected: String, onSelect: (String) -> Unit) {
+    val p = LocalPalette.current
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 8.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
+        Row(Modifier.clip(CircleShape).background(p.card).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            tabs.forEach { (route, icon, label) ->
+                val on = route == selected
+                var taps by remember { mutableIntStateOf(0) }
+                val name = stringResource(label)
+                Box(
+                    Modifier
+                        .pressScale()
+                        .clip(CircleShape)
+                        .background(if (on) p.raised else Color.Transparent)
+                        .selectable(on, role = Role.Tab) { taps++; onSelect(route) }
+                        .semantics { contentDescription = name }
+                        .size(width = 76.dp, height = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) { AnimatedTabIcon(icon, taps, if (on) p.accent else p.sub, Modifier.size(24.dp)) }
+            }
+        }
     }
 }

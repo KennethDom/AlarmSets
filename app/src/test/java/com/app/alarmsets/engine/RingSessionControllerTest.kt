@@ -16,43 +16,49 @@ class RingSessionControllerTest {
     private val c = w.controller
     private fun state(id: Long) = w.store.sessions[id]?.state
 
-    @Test fun timeoutsLowerDifficultyRaiseVolumeThenEmergency() = runTest {
-        w.add(alarm(1, difficulty = Difficulty.HARD))
+    @Test fun unansweredSnoozesItselfOnceWithoutUsingUserSnoozesThenTurnsOff() = runTest {
+        w.add(alarm(1, days = 0, snoozeMax = 1))
         c.onFire(1)
-        val volumes = mutableListOf(Timeouts.volume(w.store.sessions[1]!!))
-        val difficulties = mutableListOf(w.store.sessions[1]!!.currentDifficulty)
-        repeat(3) {
-            c.onTimeout(1)
-            volumes += Timeouts.volume(w.store.sessions[1]!!)
-            difficulties += w.store.sessions[1]!!.currentDifficulty
-        }
-        assertEquals(listOf(Difficulty.HARD, Difficulty.NORMAL, Difficulty.EASY, Difficulty.EASY), difficulties)
-        assertEquals(listOf(0.4f, 0.7f, 1f, 1f), volumes)
-        assertEquals(RingState.EMERGENCY_HOLD, state(1))
+        c.onTimeout(1)
+        val s = w.store.sessions[1]!!
+        assertEquals(RingState.SNOOZED, s.state)
+        assertEquals(w.clock.millis() + 5 * 60_000, s.nextFireAt)
+        assertEquals("no gasta los del usuario", 0, s.snoozeCount)
+        assertNull(w.output.ringing)
+
+        c.onFire(1)
+        assertEquals(1, w.store.sessions[1]!!.timeoutCount)
+        c.onTimeout(1)
+        assertNull("se apagó", state(1))
+        assertNull(w.output.ringing)
+        assertEquals(listOf(1L), w.output.unanswered)
+        assertEquals("la de una sola vez queda apagada", false, w.store.alarms[1]?.enabled)
     }
 
-    @Test fun volumeDependsOnTimeoutsNotDifficulty() = runTest {
-        w.add(alarm(1, difficulty = Difficulty.EASY))
+    @Test fun userSnoozeResetsTheAutoSnooze() = runTest {
+        w.add(alarm(1))
         c.onFire(1)
         c.onTimeout(1)
-        assertEquals("fácil pasa directo a emergencia", RingState.EMERGENCY_HOLD, state(1))
-        assertEquals(1f, Timeouts.volume(w.store.sessions[1]!!))
+        c.onFire(1)
+        c.onSnooze(1)
+        c.onFire(1)
+        c.onTimeout(1)
+        assertEquals("tras posponer el usuario, vuelve a posponerse sola", RingState.SNOOZED, state(1))
     }
 
-    @Test fun gestureRepeatsOnceThenEmergency() = runTest {
-        w.add(alarm(1, game = GameIds.DESIGN_DEFAULT))
+    @Test fun timeoutInEmergencyAlsoEnds() = runTest {
+        w.add(alarm(1))
+        c.onFire(1)
+        c.onGameMissing(1)
+        c.onTimeout(1)
         c.onFire(1)
         c.onTimeout(1)
-        assertEquals(RingState.RINGING, state(1))
-        assertEquals(0.7f, Timeouts.volume(w.store.sessions[1]!!))
-        c.onTimeout(1)
-        assertEquals(RingState.EMERGENCY_HOLD, state(1))
+        assertNull(state(1))
     }
 
     @Test fun snoozeUntilLimitAndResetOnRefire() = runTest {
         w.add(alarm(1, snoozeMax = 2))
         c.onFire(1)
-        c.onTimeout(1)
         c.onSnooze(1)
         val s = w.store.sessions[1]!!
         assertEquals(RingState.SNOOZED, s.state)
@@ -70,10 +76,21 @@ class RingSessionControllerTest {
         assertEquals("tercera vez no se permite", RingState.RINGING, state(1))
     }
 
-    @Test fun snoozeAllowedFromEmergency() = runTest {
-        w.add(alarm(1, difficulty = Difficulty.EASY))
+    @Test fun snoozeWithChosenMinutesIsClamped() = runTest {
+        w.add(alarm(1))
         c.onFire(1)
-        c.onTimeout(1)
+        c.onSnooze(1, minutes = 12)
+        assertEquals(w.clock.millis() + 12 * 60_000, w.store.sessions[1]!!.nextFireAt)
+
+        c.onFire(1)
+        c.onSnooze(1, minutes = 500)
+        assertEquals("tope de 60 minutos", w.clock.millis() + 60 * 60_000, w.store.sessions[1]!!.nextFireAt)
+    }
+
+    @Test fun snoozeAllowedFromEmergency() = runTest {
+        w.add(alarm(1))
+        c.onFire(1)
+        c.onGameMissing(1)
         c.onSnooze(1)
         assertEquals(RingState.SNOOZED, state(1))
     }
