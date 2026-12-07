@@ -136,7 +136,8 @@ private fun SnoozePicker(alarm: Alarm, vm: RingViewModel, modifier: Modifier) {
         }
     }
     val p = LocalPalette.current
-    val glass = Color.White.copy(alpha = 0.18f)
+    // Vidrio oscuro, como la tarjeta del deslizador: el blanco translúcido no se leía sobre fondos claros.
+    val glass = Color.Black.copy(alpha = 0.32f)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundButton("−", stringResource(R.string.snooze_less), glass, enabled = minutes > SNOOZE_STEP) {
             minutes = (minutes - SNOOZE_STEP).coerceAtLeast(SNOOZE_STEP)

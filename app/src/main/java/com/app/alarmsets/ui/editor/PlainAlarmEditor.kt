@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -102,16 +103,16 @@ internal fun PlainAlarmEditor(
             Switch(checked = alarm.vibrate, onCheckedChange = null, colors = paletteSwitch())
         }
         HorizontalDivider(color = p.divider)
-        PlainLine(stringResource(R.string.minigame), gameSummary(alarm.dismissGameId, alarm.difficulty), chevron = true, onClick = { dialog = "game" })
+        PlainLine(stringResource(R.string.dismiss_with), gameSummary(alarm.dismissGameId, alarm.difficulty), chevron = true, onClick = { dialog = "game" })
         val inGroup = groups.firstOrNull { it.id == alarm.groupId }
         // Posponer se despliega aquí mismo en ruedas, sin ventana aparte.
         var snoozeOpen by remember { mutableStateOf(false) }
         PlainLine(
-            stringResource(R.string.snooze_minutes), stringResource(R.string.snooze_summary, alarm.snoozeMinutes, alarm.snoozeMax),
+            stringResource(R.string.snooze_minutes), pluralStringResource(R.plurals.snooze_summary, alarm.snoozeMax, alarm.snoozeMinutes, alarm.snoozeMax),
             accent = true, last = inGroup == null && !snoozeOpen, onClick = { snoozeOpen = !snoozeOpen },
         )
         if (snoozeOpen) {
-            val timesText = snoozeTimes.map { stringResource(R.string.snooze_times_n, it) }
+            val timesText = snoozeTimes.map { pluralStringResource(R.plurals.snooze_times_n, it, it) }
             OptionWheels(
                 listOf(
                     stringResource(R.string.snooze_for) to snoozeMinutes.map { "$it min" },

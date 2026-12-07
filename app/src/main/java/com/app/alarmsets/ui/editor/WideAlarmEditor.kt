@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -85,8 +86,8 @@ internal fun WideAlarmEditor(
             Switch(checked = alarm.vibrate, onCheckedChange = null)
         }
         HorizontalDivider(color = p.divider)
-        Option(stringResource(R.string.minigame), gameSummary(alarm.dismissGameId, alarm.difficulty)) { dialog = "game" }
-        Option(stringResource(R.string.snooze_minutes), stringResource(R.string.snooze_summary, alarm.snoozeMinutes, alarm.snoozeMax)) { dialog = "snooze" }
+        Option(stringResource(R.string.dismiss_with), gameSummary(alarm.dismissGameId, alarm.difficulty)) { dialog = "game" }
+        Option(stringResource(R.string.snooze_minutes), pluralStringResource(R.plurals.snooze_summary, alarm.snoozeMax, alarm.snoozeMinutes, alarm.snoozeMax)) { dialog = "snooze" }
         // El grupo solo se muestra si la alarma ya está en uno; el fondo va siempre hasta abajo.
         groups.firstOrNull { it.id == alarm.groupId }?.let { group -> Option(stringResource(R.string.group), group.name) { dialog = "group" } }
         Option(stringResource(R.string.ring_background), backgroundName(alarm.background), last = true) { dialog = "background" }
@@ -149,8 +150,9 @@ private fun Option(label: String, value: String, last: Boolean = false, onClick:
             Text(label, fontSize = 17.sp)
             Text(value, Modifier.padding(top = 2.dp), color = p.accent, fontSize = 14.sp, maxLines = 1)
         }
-        if (!last) HorizontalDivider(color = p.divider)
     }
+    // Fuera del recorte redondo: dentro, las esquinas le cortaban las puntas a la línea.
+    if (!last) HorizontalDivider(color = p.divider)
 }
 
 /** "Cancelar | Guardar" en una píldora, como la barra de abajo. */

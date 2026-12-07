@@ -15,7 +15,6 @@
     <string name="hold_for">Hold for %1$d s</string>
     <string name="hold_short">Hold</string>
     <string name="emergency_hold">Hold for 3 s</string>
-    <string name="snooze">Snooze %1$d min (%2$d left)</string>
     <string name="missed_title">Your %1$s alarm didn\'t ring</string>
     <string name="missed_text">Tap to see how to prevent it</string>
     <string name="status_title">Alarm status</string>
@@ -75,10 +74,8 @@
     <string name="game_math_hint">Solve a sum</string>
     <string name="game_tictactoe_hint">Make three in a row</string>
     <string name="game_hold_hint">Keep your finger down</string>
-    <string name="alarm_off">Off</string>
     <string name="edit">Edit</string>
     <string name="alarm_name">Alarm name</string>
-    <string name="minigame">Minigame</string>
     <string name="slide_to_dismiss">Slide to turn off</string>
     <string name="math_step">Problem %1$d of %2$d</string>
     <string name="try_again">try again</string>
@@ -123,8 +120,6 @@
     <string name="snooze_minutes">Snooze</string>
     <string name="snooze_for">Minutes</string>
     <string name="snooze_times">Times it can be snoozed</string>
-    <string name="snooze_summary">%1$d min · %2$d times</string>
-    <string name="snooze_times_n">%d times</string>
     <string name="tone_label">Tone</string>
     <string name="tone_default">Phone\'s alarm tone</string>
     <string name="vibrate">Vibrate</string>
@@ -232,4 +227,16 @@
     </plurals>
     <string name="unanswered_title">You didn’t turn off your %1$s alarm</string>
     <string name="unanswered_text">It rang with no answer and turned itself off</string>
+    <plurals name="snooze">
+        <item quantity="one">Snooze %1$d min (%2$d left)</item>
+        <item quantity="other">Snooze %1$d min (%2$d left)</item>
+    </plurals>
+    <plurals name="snooze_summary">
+        <item quantity="one">%1$d min · %2$d time</item>
+        <item quantity="other">%1$d min · %2$d times</item>
+    </plurals>
+    <plurals name="snooze_times_n">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
 </resources>

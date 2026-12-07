@@ -8,7 +8,6 @@
     <string name="hold_for">%1$d s gedrückt halten</string>
     <string name="hold_short">Halten</string>
     <string name="emergency_hold">3 s gedrückt halten</string>
-    <string name="snooze">Schlummern %1$d Min. (noch %2$d)</string>
     <string name="missed_title">Dein Wecker um %1$s hat nicht geklingelt</string>
     <string name="missed_text">Tippe, um zu sehen, wie du das vermeidest</string>
     <string name="status_title">Weckerstatus</string>
@@ -68,10 +67,8 @@
     <string name="game_math_hint">Löse eine Addition</string>
     <string name="game_tictactoe_hint">Drei in einer Reihe</string>
     <string name="game_hold_hint">Finger gedrückt lassen</string>
-    <string name="alarm_off">Aus</string>
     <string name="edit">Bearbeiten</string>
     <string name="alarm_name">Name des Weckers</string>
-    <string name="minigame">Minispiel</string>
     <string name="slide_to_dismiss">Zum Ausschalten wischen</string>
     <string name="math_step">Aufgabe %1$d von %2$d</string>
     <string name="try_again">versuch es noch mal</string>
@@ -116,8 +113,6 @@
     <string name="snooze_minutes">Schlummern</string>
     <string name="snooze_for">Minuten</string>
     <string name="snooze_times">Wie oft schlummern</string>
-    <string name="snooze_summary">%1$d Min. · %2$d-mal</string>
-    <string name="snooze_times_n">%d-mal</string>
     <string name="tone_label">Ton</string>
     <string name="tone_default">Weckton des Telefons</string>
     <string name="vibrate">Vibrieren</string>
@@ -225,4 +220,16 @@
     </plurals>
     <string name="unanswered_title">Du hast den Wecker um %1$s nicht ausgeschaltet</string>
     <string name="unanswered_text">Er hat ohne Antwort geklingelt und sich selbst ausgeschaltet</string>
+    <plurals name="snooze">
+        <item quantity="one">Schlummern %1$d Min. (noch %2$d)</item>
+        <item quantity="other">Schlummern %1$d Min. (noch %2$d)</item>
+    </plurals>
+    <plurals name="snooze_summary">
+        <item quantity="one">%1$d Min. · %2$d-mal</item>
+        <item quantity="other">%1$d Min. · %2$d-mal</item>
+    </plurals>
+    <plurals name="snooze_times_n">
+        <item quantity="one">%1$d-mal</item>
+        <item quantity="other">%1$d-mal</item>
+    </plurals>
 </resources>

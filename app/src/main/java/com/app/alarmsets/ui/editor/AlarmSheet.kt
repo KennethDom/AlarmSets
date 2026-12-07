@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -122,8 +123,8 @@ fun AlarmSheet(alarmId: Long, onClose: () -> Unit, vm: AlarmEditorViewModel = hi
                 }
                 SheetRow(LineIcons.Bell, stringResource(R.string.tone_label), toneName(alarm.ringtone)) { pickTone(alarm.ringtone) }
                 SheetSwitchRow(LineIcons.Vibrate, stringResource(R.string.vibrate), alarm.vibrate) { v -> vm.edit { it.copy(vibrate = v) } }
-                SheetRow(LineIcons.Gamepad, stringResource(R.string.minigame), gameSummary(alarm.dismissGameId, alarm.difficulty)) { dialog = "game" }
-                SheetRow(LineIcons.Moon, stringResource(R.string.snooze_minutes), stringResource(R.string.snooze_summary, alarm.snoozeMinutes, alarm.snoozeMax)) { dialog = "snooze" }
+                SheetRow(LineIcons.Gamepad, stringResource(R.string.dismiss_with), gameSummary(alarm.dismissGameId, alarm.difficulty)) { dialog = "game" }
+                SheetRow(LineIcons.Moon, stringResource(R.string.snooze_minutes), pluralStringResource(R.plurals.snooze_summary, alarm.snoozeMax, alarm.snoozeMinutes, alarm.snoozeMax)) { dialog = "snooze" }
                 SheetRow(LineIcons.Folder, stringResource(R.string.group), groups.firstOrNull { it.id == alarm.groupId }?.name ?: stringResource(R.string.no_group), last = true) { dialog = "group" }
             }
 

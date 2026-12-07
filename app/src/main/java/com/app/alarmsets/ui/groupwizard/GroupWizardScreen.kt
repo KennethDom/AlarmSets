@@ -146,7 +146,7 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
     val fromText = formatTime(start / 60, start % 60, is24)
     val toText = formatTime(end / 60, end % 60, is24)
     val gameText = gameSummary(game, difficulty)
-    val snoozeText = stringResource(R.string.snooze_summary, snoozeMinutes, snoozeMax)
+    val snoozeText = pluralStringResource(R.plurals.snooze_summary, snoozeMax, snoozeMinutes, snoozeMax)
     if (LocalDesign.current == Design.PLAIN) {
         // Liso: las mismas piezas que el editor de una alarma (bloques con líneas finas y días en círculos).
         PlainBlock {

@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.withStyle
@@ -197,7 +198,7 @@ fun AlarmForm(onDone: () -> Unit, vm: AlarmEditorViewModel = hiltViewModel()) {
         HorizontalDivider(color = p.divider)
     }
     OptionRow(stringResource(R.string.dismiss_with), gameSummary(alarm.dismissGameId, alarm.difficulty), { dialog = "game" })
-    OptionRow(stringResource(R.string.snooze_minutes), stringResource(R.string.snooze_summary, alarm.snoozeMinutes, alarm.snoozeMax), { dialog = "snooze" })
+    OptionRow(stringResource(R.string.snooze_minutes), pluralStringResource(R.plurals.snooze_summary, alarm.snoozeMax, alarm.snoozeMinutes, alarm.snoozeMax), { dialog = "snooze" })
     OptionRow(stringResource(R.string.tone_label), toneName(alarm.ringtone), { pickTone(alarm.ringtone) })
     SwitchRow(stringResource(R.string.vibrate), alarm.vibrate) { v -> vm.edit { it.copy(vibrate = v) } }
     if (LocalDesign.current == Design.WIDE) {

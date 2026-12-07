@@ -8,7 +8,6 @@
     <string name="hold_for">Maintenez %1$d s</string>
     <string name="hold_short">Maintenez</string>
     <string name="emergency_hold">Maintenez 3 s</string>
-    <string name="snooze">Répéter %1$d min (encore %2$d)</string>
     <string name="missed_title">Votre alarme de %1$s n\'a pas sonné</string>
     <string name="missed_text">Touchez pour voir comment l\'éviter</string>
     <string name="status_title">État des alarmes</string>
@@ -68,10 +67,8 @@
     <string name="game_math_hint">Résolvez une addition</string>
     <string name="game_tictactoe_hint">Alignez-en trois</string>
     <string name="game_hold_hint">Gardez le doigt appuyé</string>
-    <string name="alarm_off">Désactivée</string>
     <string name="edit">Modifier</string>
     <string name="alarm_name">Nom de l\'alarme</string>
-    <string name="minigame">Mini-jeu</string>
     <string name="slide_to_dismiss">Glissez pour arrêter</string>
     <string name="math_step">Calcul %1$d sur %2$d</string>
     <string name="try_again">réessayez</string>
@@ -116,8 +113,6 @@
     <string name="snooze_minutes">Répétition</string>
     <string name="snooze_for">Minutes</string>
     <string name="snooze_times">Nombre de répétitions</string>
-    <string name="snooze_summary">%1$d min · %2$d fois</string>
-    <string name="snooze_times_n">%d fois</string>
     <string name="tone_label">Sonnerie</string>
     <string name="tone_default">Sonnerie d\'alarme du téléphone</string>
     <string name="vibrate">Vibrer</string>
@@ -234,4 +229,19 @@
     </plurals>
     <string name="unanswered_title">Vous n’avez pas arrêté l’alarme de %1$s</string>
     <string name="unanswered_text">Elle a sonné sans réponse et s’est arrêtée seule</string>
+    <plurals name="snooze">
+        <item quantity="one">Répéter %1$d min (encore %2$d)</item>
+        <item quantity="many">Répéter %1$d min (encore %2$d)</item>
+        <item quantity="other">Répéter %1$d min (encore %2$d)</item>
+    </plurals>
+    <plurals name="snooze_summary">
+        <item quantity="one">%1$d min · %2$d fois</item>
+        <item quantity="many">%1$d min · %2$d fois</item>
+        <item quantity="other">%1$d min · %2$d fois</item>
+    </plurals>
+    <plurals name="snooze_times_n">
+        <item quantity="one">%1$d fois</item>
+        <item quantity="many">%1$d fois</item>
+        <item quantity="other">%1$d fois</item>
+    </plurals>
 </resources>

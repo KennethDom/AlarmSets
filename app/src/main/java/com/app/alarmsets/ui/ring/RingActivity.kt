@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -218,7 +219,7 @@ private fun BoxScope.Ringing(session: RingSession, alarm: Alarm, title: String, 
                 }
             }
             Text(
-                stringResource(R.string.snooze, alarm.snoozeMinutes, alarm.snoozeMax - session.snoozeCount),
+                pluralStringResource(R.plurals.snooze, alarm.snoozeMax - session.snoozeCount, alarm.snoozeMinutes, alarm.snoozeMax - session.snoozeCount),
                 Modifier
                     .fillMaxWidth()
                     .pressScale()
