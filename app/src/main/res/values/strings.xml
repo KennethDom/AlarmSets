@@ -123,7 +123,6 @@
     <string name="tone_label">Tone</string>
     <string name="tone_default">Phone\'s alarm tone</string>
     <string name="vibrate">Vibrate</string>
-    <string name="vibrate_new_alarms">Vibrate on new alarms</string>
     <string name="no_name">No name</string>
     <string name="group">Group</string>
     <string name="cap_reached">You reached the maximum of 200 alarms. Delete some to create more</string>

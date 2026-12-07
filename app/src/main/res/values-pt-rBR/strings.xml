@@ -116,7 +116,6 @@
     <string name="tone_label">Toque</string>
     <string name="tone_default">Toque de alarme do celular</string>
     <string name="vibrate">Vibrar</string>
-    <string name="vibrate_new_alarms">Vibrar em alarmes novos</string>
     <string name="no_name">Sem nome</string>
     <string name="group">Grupo</string>
     <string name="cap_reached">Você chegou ao máximo de 200 alarmes. Exclua alguns para criar mais</string>

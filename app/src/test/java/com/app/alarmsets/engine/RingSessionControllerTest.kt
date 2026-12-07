@@ -4,6 +4,7 @@ import com.app.alarmsets.engine.model.Difficulty
 import com.app.alarmsets.engine.model.GameIds
 import com.app.alarmsets.engine.model.Group
 import com.app.alarmsets.engine.model.RingState
+import com.app.alarmsets.engine.ports.EventType
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,6 +34,14 @@ class RingSessionControllerTest {
         assertNull(w.output.ringing)
         assertEquals(listOf(1L), w.output.unanswered)
         assertEquals("la de una sola vez queda apagada", false, w.store.alarms[1]?.enabled)
+    }
+
+    @Test fun refusedStartIsLoggedAndLeftToTheWatchdog() = runTest {
+        w.add(alarm(1))
+        w.output.refuseStart = true
+        c.onFire(1)
+        assertTrue("queda en el historial", EventType.FAILED to 1L in w.store.events)
+        assertTrue("el vigilante lo reintenta", 1L in w.scheduler.watchdogs)
     }
 
     @Test fun userSnoozeResetsTheAutoSnooze() = runTest {

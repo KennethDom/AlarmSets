@@ -83,19 +83,25 @@ class SettingsViewModel @Inject constructor(
     val volumeMax = ring.volumeMax
     val volume = MutableStateFlow(ring.volume)
     val gradualSeconds = MutableStateFlow(ring.gradualSeconds)
-    val theme = settings.theme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
-    val vibrate = settings.defaultVibrate.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    // Empiezan en null y no se dibujan hasta leer lo guardado: con un valor inicial, el primer cuadro marcaba otra opción.
+    val theme = settings.theme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val vibrate = settings.defaultVibrate.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val design = settings.design.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val problemCount = MutableStateFlow(0)
 
     fun refresh() {
-        problemCount.value = health.items().count { !it.ok }
+        countProblems()
         volume.value = ring.volume // pudo cambiar con los botones del teléfono
+    }
+
+    private fun countProblems() {
+        problemCount.value = health.items().count { !it.ok }
     }
 
     fun setVolume(step: Int) {
         ring.volume = step
         volume.value = ring.volume
+        countProblems() // el volumen bajo es uno de los problemas de Estado
     }
 
     fun setGradual(seconds: Int) {
@@ -133,10 +139,12 @@ fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: Sett
         ScreenTitle(stringResource(R.string.settings))
 
         SectionLabel(stringResource(R.string.theme), top = true)
-        Segmented(
-            listOf(stringResource(R.string.theme_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark)),
-            theme.ordinal, { vm.setTheme(ThemeMode.entries[it]) },
-        )
+        theme?.let {
+            Segmented(
+                listOf(stringResource(R.string.theme_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark)),
+                it.ordinal, { mode -> vm.setTheme(ThemeMode.entries[mode]) },
+            )
+        }
 
         design?.let {
             SectionLabel(stringResource(R.string.design))
@@ -179,7 +187,7 @@ fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: Sett
         )
         HorizontalDivider(color = p.divider)
         OptionRow(stringResource(R.string.gradual_volume), gradualName(gradual), { gradualDialog = true })
-        SwitchRow(stringResource(R.string.vibrate_new_alarms), vibrate, vm::setVibrate)
+        vibrate?.let { SwitchRow(stringResource(R.string.vibrate), it, vm::setVibrate) }
         if (gradualDialog) {
             val choices = RingSettings.GRADUAL_CHOICES
             ChoiceDialog(

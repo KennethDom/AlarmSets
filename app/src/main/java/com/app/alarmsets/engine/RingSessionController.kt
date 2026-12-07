@@ -127,7 +127,7 @@ class RingSessionController @Inject constructor(
         if (!output.isRinging(alarmId)) {
             store.log(EventType.FAILED, alarmId, "la app se cerró mientras sonaba")
             store.saveSession(s.copy(state = RingState.EMERGENCY_HOLD, timerEndsAt = null))
-            output.startRinging(alarmId)
+            ring(alarmId)
         }
         scheduler.scheduleWatchdog(alarmId, clock.millis() + Timeouts.WATCHDOG_MS)
     }
@@ -181,8 +181,12 @@ class RingSessionController @Inject constructor(
 
     private suspend fun start(s: RingSession) {
         store.saveSession(s)
-        output.startRinging(s.alarmId)
+        ring(s.alarmId)
         scheduler.scheduleWatchdog(s.alarmId, clock.millis() + Timeouts.WATCHDOG_MS)
+    }
+
+    private suspend fun ring(alarmId: Long) {
+        if (!output.startRinging(alarmId)) store.log(EventType.FAILED, alarmId, "Android no dejó iniciar el sonido; lo reintenta el vigilante")
     }
 
     private suspend fun endActive(alarmId: Long) {

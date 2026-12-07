@@ -66,7 +66,13 @@ class FakeOutput : RingOutput {
     var ringing: Long? = null
     val missed = mutableListOf<Pair<Long, Long>>()
     val unanswered = mutableListOf<Long>()
-    override fun startRinging(alarmId: Long) { ringing = alarmId }
+    /** Android no deja iniciar el servicio que suena (desde segundo plano, por ejemplo). */
+    var refuseStart = false
+    override fun startRinging(alarmId: Long): Boolean {
+        if (refuseStart) return false
+        ringing = alarmId
+        return true
+    }
     override fun update(alarmId: Long) {}
     override fun stopRinging(alarmId: Long) { if (ringing == alarmId) ringing = null }
     override fun isRinging(alarmId: Long) = ringing == alarmId

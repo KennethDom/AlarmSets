@@ -201,9 +201,6 @@ fun AlarmForm(onDone: () -> Unit, vm: AlarmEditorViewModel = hiltViewModel()) {
     OptionRow(stringResource(R.string.snooze_minutes), pluralStringResource(R.plurals.snooze_summary, alarm.snoozeMax, alarm.snoozeMinutes, alarm.snoozeMax), { dialog = "snooze" })
     OptionRow(stringResource(R.string.tone_label), toneName(alarm.ringtone), { pickTone(alarm.ringtone) })
     SwitchRow(stringResource(R.string.vibrate), alarm.vibrate) { v -> vm.edit { it.copy(vibrate = v) } }
-    if (LocalDesign.current == Design.WIDE) {
-        OptionRow(stringResource(R.string.ring_background), backgroundName(alarm.background), { dialog = "background" })
-    }
 
     Spacer(Modifier.height(18.dp))
     PrimaryButton(stringResource(R.string.save), trySave)

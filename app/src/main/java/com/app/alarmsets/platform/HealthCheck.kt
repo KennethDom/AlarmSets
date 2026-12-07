@@ -29,22 +29,35 @@ class HealthCheck @Inject constructor(
 ) : PermissionSnapshot {
     private val pkg = Uri.parse("package:${context.packageName}")
 
-    fun items(): List<HealthItem> {
+    /** Solo qué está bien y qué no, sin textos ni pantallas: el historial lo guarda en cada anotación y debe ser ligero. */
+    private fun checks(): Map<String, Boolean> {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val notifications = context.getSystemService(NotificationManager::class.java)
         val power = context.getSystemService(PowerManager::class.java)
         val audio = context.getSystemService(AudioManager::class.java)
         val volume = audio.getStreamVolume(AudioManager.STREAM_ALARM).toFloat() / audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+        return linkedMapOf(
+            "exact" to (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()),
+            "notifications" to NotificationManagerCompat.from(context).areNotificationsEnabled(),
+            "fullscreen" to (Build.VERSION.SDK_INT < 34 || notifications.canUseFullScreenIntent()),
+            "overlay" to Settings.canDrawOverlays(context),
+            "battery" to power.isIgnoringBatteryOptimizations(context.packageName),
+            "volume" to (volume > 0.2f),
+        )
+    }
+
+    fun items(): List<HealthItem> {
+        val ok = checks()
         val texts = AppLanguage.wrap(context) // una vez: armar el contexto del idioma es lo más caro de esta consulta
         fun s(id: Int) = texts.getString(id)
         return listOf(
             HealthItem(
-                "exact", s(R.string.health_exact), Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms(),
+                "exact", s(R.string.health_exact), ok.getValue("exact"),
                 s(R.string.health_exact_problem),
                 if (Build.VERSION.SDK_INT >= 31) Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg) else null,
             ),
             HealthItem(
-                "notifications", s(R.string.health_notifications), NotificationManagerCompat.from(context).areNotificationsEnabled(),
+                "notifications", s(R.string.health_notifications), ok.getValue("notifications"),
                 s(R.string.health_notifications_problem),
                 if (Build.VERSION.SDK_INT >= 26) {
                     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -53,20 +66,20 @@ class HealthCheck @Inject constructor(
                 },
             ),
             HealthItem(
-                "fullscreen", s(R.string.health_fullscreen), Build.VERSION.SDK_INT < 34 || notifications.canUseFullScreenIntent(),
+                "fullscreen", s(R.string.health_fullscreen), ok.getValue("fullscreen"),
                 s(R.string.health_fullscreen_problem),
                 if (Build.VERSION.SDK_INT >= 34) Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg) else null,
             ),
             HealthItem(
-                "overlay", s(R.string.health_overlay), Settings.canDrawOverlays(context),
+                "overlay", s(R.string.health_overlay), ok.getValue("overlay"),
                 s(R.string.health_overlay_problem), Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg),
             ),
             HealthItem(
-                "battery", s(R.string.health_battery), power.isIgnoringBatteryOptimizations(context.packageName),
+                "battery", s(R.string.health_battery), ok.getValue("battery"),
                 s(R.string.health_battery_problem), batteryIntent(),
             ),
             HealthItem(
-                "volume", s(R.string.health_volume), volume > 0.2f,
+                "volume", s(R.string.health_volume), ok.getValue("volume"),
                 s(R.string.health_volume_problem), Intent(Settings.ACTION_SOUND_SETTINGS),
             ),
         )
@@ -89,7 +102,7 @@ class HealthCheck @Inject constructor(
         return next.triggerTime.takeIf { next.showIntent?.creatorPackage == context.packageName }
     }
 
-    override fun describe() = items().joinToString(" ") { "${it.key}=${if (it.ok) "ok" else "NO"}" }
+    override fun describe() = checks().entries.joinToString(" ") { (key, ok) -> "$key=${if (ok) "ok" else "NO"}" }
 }
 
 /** Mostrar una actividad sobre la pantalla de bloqueo y encender la pantalla. */
@@ -106,11 +119,11 @@ fun Activity.showOverLockScreen() {
 
 /**
  * Abre la pantalla de ajustes [fix]. Algunos teléfonos no la tienen y startActivity cerraría la app:
- * entonces abre los ajustes de la app, y si tampoco existen no hace nada. Devuelve si abrió algo.
+ * entonces, si [orAppDetails], abre los ajustes de la app; si tampoco existen no hace nada. Devuelve si abrió algo.
  */
-fun Context.openSettings(fix: Intent): Boolean {
+fun Context.openSettings(fix: Intent, orAppDetails: Boolean = true): Boolean {
     val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
-    for (intent in listOf(fix, appDetails)) {
+    for (intent in if (orAppDetails) listOf(fix, appDetails) else listOf(fix)) {
         try {
             startActivity(intent)
             return true

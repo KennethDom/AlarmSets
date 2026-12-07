@@ -38,7 +38,14 @@ fun AddScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
             Modifier.padding(top = if (plain) 12.dp else 0.dp, bottom = 14.dp),
         )
         // Cada formulario guarda lo suyo: al pasar a "Una alarma" y volver, el grupo sigue como se dejó.
-        forms.SaveableStateProvider(tab) { if (tab == 0) AlarmForm(onDone) else GroupForm(onDone) }
+        forms.SaveableStateProvider(tab) {
+            if (tab == 0) {
+                AlarmForm(onDone)
+            } else {
+                // Creado el grupo, se olvida lo escrito y se vuelve a "Una alarma": la próxima vez Agregar abre en blanco.
+                GroupForm(onDone = { forms.removeState(1); tab = 0; onDone() })
+            }
+        }
     }
 }
 

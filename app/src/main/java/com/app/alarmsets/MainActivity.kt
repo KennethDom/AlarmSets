@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
             // Se decide una vez: al terminar el primer uso, la navegación ya lo saca de ahí.
             val start = rememberSaveable { if (ready) HOME else ONBOARDING }
             AlarmSetsTheme(theme ?: return@setContent, design ?: return@setContent) {
-                App(start, openStatus = openStatus && start == HOME, onStatusOpened = { openStatus = false })
+                App(start, openStatus = openStatus, onStatusOpened = { openStatus = false })
             }
         }
     }
@@ -136,13 +136,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun App(start: String, openStatus: Boolean, onStatusOpened: () -> Unit) {
     val nav = rememberNavController()
-    if (openStatus) {
+    val route = nav.currentBackStackEntryAsState().value?.destination?.route
+    // Si llegó durante el primer uso, espera a que termine: así no se pierde ni corta el primer uso.
+    if (openStatus && route != null && route != ONBOARDING) {
         LaunchedEffect(Unit) {
             nav.navigate("status") { launchSingleTop = true }
             onStatusOpened()
         }
     }
-    val route = nav.currentBackStackEntryAsState().value?.destination?.route
     Scaffold(
         containerColor = LocalPalette.current.bg,
         bottomBar = {

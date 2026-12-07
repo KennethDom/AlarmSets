@@ -22,15 +22,16 @@ import javax.inject.Singleton
 class AndroidRingOutput @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : RingOutput {
-    override fun startRinging(alarmId: Long) {
-        try {
-            RingingService.start(context)
-        } catch (e: IllegalStateException) {
-            // Android no dejó iniciar el servicio desde segundo plano; el vigilante lo reintenta.
-        }
+    override fun startRinging(alarmId: Long): Boolean = try {
+        RingingService.start(context)
+        true
+    } catch (e: IllegalStateException) {
+        false // Android no dejó iniciar el servicio desde segundo plano; el controlador lo anota y el vigilante lo reintenta
     }
 
-    override fun update(alarmId: Long) = startRinging(alarmId)
+    override fun update(alarmId: Long) {
+        startRinging(alarmId)
+    }
 
     // El servicio vuelve a leer la sesión activa: se detiene o pasa a la siguiente de la fila.
     override fun stopRinging(alarmId: Long) {

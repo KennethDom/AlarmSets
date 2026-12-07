@@ -338,7 +338,8 @@ private fun PermissionPage(
                 // Si ya lo negó una vez, Android no vuelve a preguntar: se abren sus ajustes.
                 item.key == "notifications" && runtimePermission != null && !asked -> askRuntime.launch(runtimePermission)
                 // Si el teléfono no tiene ninguna pantalla para arreglarlo, se sigue: no hay nada más que hacer aquí.
-                item.fix != null -> if (context.openSettings(item.fix)) opened = true else onNext()
+                // Batería no cae en los ajustes de la app: ahí no se puede dar y el primer uso quedaría atorado.
+                item.fix != null -> if (context.openSettings(item.fix, orAppDetails = item.key != "battery")) opened = true else onNext()
                 else -> onNext()
             }
         },

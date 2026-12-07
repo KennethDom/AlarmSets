@@ -38,7 +38,8 @@ interface AlarmScheduler {
 
 /** Sonido y avisos. Lo implementa `platform/`. */
 interface RingOutput {
-    fun startRinging(alarmId: Long)
+    /** False si Android no dejó iniciar el servicio que suena; el vigilante lo reintenta. */
+    fun startRinging(alarmId: Long): Boolean
     /** El estado de la sesión cambió (volumen, tiempo, emergencia): el servicio lo vuelve a leer. */
     fun update(alarmId: Long)
     fun stopRinging(alarmId: Long)
