@@ -116,6 +116,7 @@
     <string name="tone_label">Sonnerie</string>
     <string name="tone_default">Sonnerie d\'alarme du téléphone</string>
     <string name="vibrate">Vibrer</string>
+    <string name="vibrate_new_alarms">Vibrer pour les nouvelles alarmes</string>
     <string name="no_name">Sans nom</string>
     <string name="group">Groupe</string>
     <string name="cap_reached">Vous avez atteint le maximum de 200 alarmes. Supprimez-en pour en créer d\'autres</string>

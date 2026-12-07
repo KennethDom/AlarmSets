@@ -121,8 +121,8 @@ class AlarmEditorViewModel @Inject constructor(
 
     suspend fun conflicts(): List<Alarm> = draft.value?.let { repository.conflictsFor(listOf(it)) }.orEmpty()
 
-    /** False si se llegó al tope de alarmas. */
-    suspend fun save(): Boolean = draft.value?.let { repository.saveAlarm(it) } ?: true
+    /** La alarma tal como quedó guardada; null si se llegó al tope de alarmas. */
+    suspend fun save(alarm: Alarm): Alarm? = repository.saveAlarm(alarm)
 
     suspend fun delete() {
         if (!isNew) repository.deleteAlarm(alarmId)
@@ -249,12 +249,13 @@ internal fun rememberSave(vm: AlarmEditorViewModel, groups: List<Group>, onSaved
         scope.launch { try { block() } finally { saving = false } }
     }
     suspend fun finish() {
-        val alarm = vm.draft.value
-        if (!vm.save()) {
+        val draft = vm.draft.value ?: return
+        // El aviso usa la alarma guardada: si se conservó "Descartar", la hora que avisa ya lo tiene en cuenta.
+        val alarm = vm.save(draft) ?: run {
             capReached = true
             return
         }
-        if (alarm != null && alarm.enabled && groups.firstOrNull { it.id == alarm.groupId }?.enabled != false) context.showNextRing(alarm)
+        if (alarm.enabled && groups.firstOrNull { it.id == alarm.groupId }?.enabled != false) context.showNextRing(alarm)
         onSaved()
     }
 

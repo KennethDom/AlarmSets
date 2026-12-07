@@ -76,8 +76,10 @@ import com.app.alarmsets.ui.status.StatusScreen
 import com.app.alarmsets.ui.theme.AlarmSetsTheme
 import com.app.alarmsets.ui.theme.LocalPalette
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 private const val HOME = "home"
@@ -121,7 +123,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         lifecycleScope.launch {
-            reconciler.reconcile(Reason.APP_OPEN)
+            // Sin cancelar: si la pantalla se cierra a medias, Android y la lista de programadas quedarían distintas.
+            withContext(NonCancellable) { reconciler.reconcile(Reason.APP_OPEN) }
             // Si la pantalla que suena no apareció (sin notificaciones o sin pantalla completa), se abre aquí.
             if (repository.activeRinging.first() != null) {
                 startActivity(Intent().setComponent(ComponentName(this@MainActivity, Actions.RING_ACTIVITY)))

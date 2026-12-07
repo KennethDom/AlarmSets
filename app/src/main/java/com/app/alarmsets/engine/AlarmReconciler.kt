@@ -55,16 +55,19 @@ class AlarmReconciler @Inject constructor(
             }.toMap()
 
             val oldById = old.associateBy { it.alarmId }
+            val refused = mutableSetOf<Long>()
             for ((id, at) in desired) {
                 if (!scheduler.schedule(id, at)) {
                     store.log(EventType.FAILED, id, "Android no dejó programar la alarma exacta")
+                    refused += id
                 } else if (oldById[id]?.at != at) {
                     store.log(EventType.SCHEDULED, id, "a las $at")
                 }
             }
             old.filter { it.alarmId !in desired }.forEach { scheduler.cancel(it.alarmId) }
+            // Solo las que Android aceptó: Inicio muestra la siguiente según esta lista.
             store.replaceScheduledIds(
-                desired.map { (id, at) -> ScheduledId(id, at, oldById[id]?.takeIf { it.at == at }?.firedAt) }
+                (desired - refused).map { (id, at) -> ScheduledId(id, at, oldById[id]?.takeIf { it.at == at }?.firedAt) }
             )
         }
     }

@@ -255,8 +255,9 @@ fun HomeScreen(
                 }
                 val onSkip = {
                     vm.skipNext(alarm.id)
-                    // El aviso dice cuándo vuelve a sonar, ya sin la descartada.
-                    nextTrigger(alarm, ZonedDateTime.now())?.let { context.showNextRing(alarm.copy(skipUntil = it.toEpochMilli())) }
+                    // El aviso dice cuándo vuelve a sonar, ya sin la descartada (pospuesta: la hora normal).
+                    if (alarm.id in data.snoozedUntil) context.showNextRing(alarm)
+                    else nextTrigger(alarm, ZonedDateTime.now())?.let { context.showNextRing(alarm.copy(skipUntil = it.toEpochMilli())) }
                     Unit
                 }
                 DragSlot(drag, "a${alarm.id}", alarm.id, onDrop) {

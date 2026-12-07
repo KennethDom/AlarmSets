@@ -48,7 +48,13 @@ class FakeStore : AlarmStore {
 class FakeScheduler(var bootTime: Long = 0) : AlarmScheduler {
     val alarms = mutableMapOf<Long, Long>()
     val watchdogs = mutableMapOf<Long, Long>()
-    override fun schedule(alarmId: Long, at: Long): Boolean { alarms[alarmId] = at; return true }
+    /** Alarmas que Android no deja programar (sin permiso de alarmas exactas, por ejemplo). */
+    val refused = mutableSetOf<Long>()
+    override fun schedule(alarmId: Long, at: Long): Boolean {
+        if (alarmId in refused) return false
+        alarms[alarmId] = at
+        return true
+    }
     override fun cancel(alarmId: Long) { alarms.remove(alarmId) }
     override fun scheduleWatchdog(alarmId: Long, at: Long) { watchdogs[alarmId] = at }
     override fun cancelWatchdog(alarmId: Long) { watchdogs.remove(alarmId) }

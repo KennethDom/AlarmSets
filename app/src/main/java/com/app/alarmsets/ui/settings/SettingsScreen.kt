@@ -179,7 +179,7 @@ fun SettingsScreen(onStatus: () -> Unit, modifier: Modifier = Modifier, vm: Sett
         )
         HorizontalDivider(color = p.divider)
         OptionRow(stringResource(R.string.gradual_volume), gradualName(gradual), { gradualDialog = true })
-        SwitchRow(stringResource(R.string.vibrate), vibrate, vm::setVibrate)
+        SwitchRow(stringResource(R.string.vibrate_new_alarms), vibrate, vm::setVibrate)
         if (gradualDialog) {
             val choices = RingSettings.GRADUAL_CHOICES
             ChoiceDialog(

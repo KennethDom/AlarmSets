@@ -22,6 +22,14 @@ class AlarmReconcilerTest {
         assertEquals(2, w.store.scheduled.size)
     }
 
+    @Test fun refusedAlarmIsNotStoredAsScheduled() = runTest {
+        w.add(alarm(1), alarm(2, hour = 7))
+        w.scheduler.refused += 2L
+        reconcile()
+        // Inicio muestra la siguiente según esta lista: una que Android no aceptó no debe salir como si fuera a sonar.
+        assertEquals(listOf(1L), w.store.scheduled.map { it.alarmId })
+    }
+
     @Test fun cancelsAlarmsThatShouldNotRing() = runTest {
         w.add(alarm(1, groupId = 9))
         w.store.groups[9] = Group(9, "Escuela", true, 0)

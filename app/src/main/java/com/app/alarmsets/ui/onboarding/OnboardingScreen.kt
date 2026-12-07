@@ -71,6 +71,7 @@ import com.app.alarmsets.data.SettingsRepository
 import com.app.alarmsets.platform.AppLanguage
 import com.app.alarmsets.platform.HealthCheck
 import com.app.alarmsets.platform.HealthItem
+import com.app.alarmsets.platform.openSettings
 import com.app.alarmsets.ui.common.LineIcons
 import com.app.alarmsets.ui.common.PrimaryButton
 import com.app.alarmsets.ui.common.appLanguages
@@ -336,10 +337,8 @@ private fun PermissionPage(
                 isGranted() -> onNext()
                 // Si ya lo negó una vez, Android no vuelve a preguntar: se abren sus ajustes.
                 item.key == "notifications" && runtimePermission != null && !asked -> askRuntime.launch(runtimePermission)
-                item.fix != null -> {
-                    context.startActivity(item.fix)
-                    opened = true
-                }
+                // Si el teléfono no tiene ninguna pantalla para arreglarlo, se sigue: no hay nada más que hacer aquí.
+                item.fix != null -> if (context.openSettings(item.fix)) opened = true else onNext()
                 else -> onNext()
             }
         },

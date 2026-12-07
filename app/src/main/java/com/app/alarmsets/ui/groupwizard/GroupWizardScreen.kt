@@ -123,8 +123,13 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
     val is24 = is24Hour()
     val p = LocalPalette.current
     val template by vm.template.collectAsStateWithLifecycle()
-    // El juego por defecto es el elegido en el primer uso.
-    LaunchedEffect(template == null) { template?.let { game = it.dismissGameId } }
+    // El juego por defecto es el elegido en el primer uso; se pone una sola vez para no pisar el que elija la persona.
+    var gameFromTemplate by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(template == null) {
+        val t = template ?: return@LaunchedEffect
+        if (!gameFromTemplate) game = t.dismissGameId
+        gameFromTemplate = true
+    }
 
     val times = rangeTimes(start, end, interval)
     val tooMany = times.size > MAX_RANGE_ALARMS

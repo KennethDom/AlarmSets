@@ -116,6 +116,7 @@
     <string name="tone_label">Ton</string>
     <string name="tone_default">Weckton des Telefons</string>
     <string name="vibrate">Vibrieren</string>
+    <string name="vibrate_new_alarms">Vibration bei neuen Weckern</string>
     <string name="no_name">Ohne Namen</string>
     <string name="group">Gruppe</string>
     <string name="cap_reached">Du hast das Maximum von 200 Weckern erreicht. Lösche einige, um neue zu erstellen</string>

@@ -63,6 +63,8 @@ interface RingSessionDao {
     @Query("SELECT * FROM ring_sessions WHERE state = 'SNOOZED'") fun observeSnoozed(): Flow<List<RingSessionEntity>>
     @Upsert suspend fun upsert(session: RingSessionEntity)
     @Query("DELETE FROM ring_sessions WHERE alarmId = :id") suspend fun delete(id: Long)
+    /** Solo si sigue pospuesta: si ya volvió a sonar, no se toca. Devuelve cuántas borró. */
+    @Query("DELETE FROM ring_sessions WHERE alarmId = :id AND state = 'SNOOZED'") suspend fun deleteSnoozed(id: Long): Int
     @Query("UPDATE ring_sessions SET timerEndsAt = :endsAt WHERE alarmId = :id") suspend fun setTimer(id: Long, endsAt: Long?)
     @Query("DELETE FROM ring_sessions") suspend fun clear()
 }

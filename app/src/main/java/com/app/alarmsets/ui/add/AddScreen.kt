@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,6 +28,7 @@ import com.app.alarmsets.ui.theme.LocalDesign
 @Composable
 fun AddScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val forms = rememberSaveableStateHolder()
     val plain = LocalDesign.current == Design.PLAIN
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
         // Liso no lleva título: la alarma trae su propia barra de cerrar y guardar.
@@ -35,7 +37,8 @@ fun AddScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
             listOf(stringResource(R.string.one_alarm), stringResource(R.string.alarm_group)), tab, { tab = it },
             Modifier.padding(top = if (plain) 12.dp else 0.dp, bottom = 14.dp),
         )
-        if (tab == 0) AlarmForm(onDone) else GroupForm(onDone)
+        // Cada formulario guarda lo suyo: al pasar a "Una alarma" y volver, el grupo sigue como se dejó.
+        forms.SaveableStateProvider(tab) { if (tab == 0) AlarmForm(onDone) else GroupForm(onDone) }
     }
 }
 

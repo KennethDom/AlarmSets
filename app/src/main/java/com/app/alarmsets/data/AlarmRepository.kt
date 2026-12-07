@@ -89,12 +89,15 @@ class AlarmRepository @Inject constructor(
             reconciler.reconcile(reason)
         }
 
-    /** Guarda una alarma nueva o editada. Devuelve false si se llegó al tope de alarmas. */
-    suspend fun saveAlarm(alarm: Alarm): Boolean {
-        if (alarm.id == 0L && alarmCount() >= MAX_ALARMS) return false
-        // Al editarla se quita lo descartado: con otra hora, el descarte viejo podría saltarse una que sí debe sonar.
-        change { db.alarms().upsert(alarm.copy(skipUntil = 0).toEntity()) }
-        return true
+    /** Guarda una alarma nueva o editada. Devuelve la alarma tal como quedó, o null si se llegó al tope de alarmas. */
+    suspend fun saveAlarm(alarm: Alarm): Alarm? {
+        if (alarm.id == 0L && alarmCount() >= MAX_ALARMS) return null
+        // "Descartar" sigue si no cambió cuándo suena; con otra hora o días, el descarte viejo podría saltarse una que sí debe sonar.
+        val old = if (alarm.id == 0L) null else db.alarms().get(alarm.id)
+        val skip = old?.takeIf { it.hour == alarm.hour && it.minute == alarm.minute && it.days == alarm.days }?.skipUntil ?: 0
+        val saved = alarm.copy(skipUntil = skip)
+        change { db.alarms().upsert(saved.toEntity()) }
+        return saved
     }
 
     /** Crea el grupo y sus alarmas en una sola transacción. Devuelve false si se pasaría del tope. */
@@ -136,11 +139,17 @@ class AlarmRepository @Inject constructor(
 
     suspend fun setAlarmEnabled(id: Long, enabled: Boolean) = change { db.alarms().setEnabled(id, enabled) }
 
-    /** "Descartar": la próxima vez que iba a sonar ya no suena; las demás sí. */
+    /**
+     * "Descartar": la próxima vez que iba a sonar ya no suena; las demás sí.
+     * Si está pospuesta, lo próximo es la pospuesta: se quita esa y la hora normal queda igual.
+     */
     suspend fun skipNext(id: Long) {
         val alarm = alarm(id) ?: return
-        val next = nextTrigger(alarm, ZonedDateTime.now(clock)) ?: return
-        change { db.alarms().setSkipUntil(id, next.toEpochMilli()) }
+        change {
+            if (db.sessions().deleteSnoozed(id) == 0) {
+                nextTrigger(alarm, ZonedDateTime.now(clock))?.let { db.alarms().setSkipUntil(id, it.toEpochMilli()) }
+            }
+        }
     }
 
     suspend fun deleteAlarm(id: Long) = change { db.alarms().delete(id) }

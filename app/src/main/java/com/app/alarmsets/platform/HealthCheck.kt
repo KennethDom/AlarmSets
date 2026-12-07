@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
@@ -101,4 +102,20 @@ fun Activity.showOverLockScreen() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
     }
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+}
+
+/**
+ * Abre la pantalla de ajustes [fix]. Algunos teléfonos no la tienen y startActivity cerraría la app:
+ * entonces abre los ajustes de la app, y si tampoco existen no hace nada. Devuelve si abrió algo.
+ */
+fun Context.openSettings(fix: Intent): Boolean {
+    val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+    for (intent in listOf(fix, appDetails)) {
+        try {
+            startActivity(intent)
+            return true
+        } catch (_: ActivityNotFoundException) {
+        }
+    }
+    return false
 }

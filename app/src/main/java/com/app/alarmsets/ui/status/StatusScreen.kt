@@ -1,5 +1,6 @@
 package com.app.alarmsets.ui.status
 
+import com.app.alarmsets.platform.openSettings
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,7 +65,7 @@ fun StatusScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: StatusVi
 
     LazyColumn(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { ScreenTitle(stringResource(R.string.status_title), onBack = onBack) }
-        items(items, key = { it.key }) { item -> HealthRow(item) { context.startActivity(it) } }
+        items(items, key = { it.key }) { item -> HealthRow(item) { context.openSettings(it) } }
         item {
             val text = next?.let {
                 stringResource(R.string.status_next_alarm, timeFormat.withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(it)))
