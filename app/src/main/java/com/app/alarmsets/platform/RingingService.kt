@@ -36,6 +36,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -167,8 +168,12 @@ class RingingService : Service() {
             // Se borra antes: mientras onTimeout espera, sync puede armar el temporizador del juego siguiente.
             timerAlarm = null
             try {
-                controller.onTimeout(id)
-                reconciler.reconcile(Reason.DATA_CHANGED) // programa cuándo vuelve a sonar si se pospuso sola
+                // Sin cancelar: onTimeout puede dejar sin alarmas sonando, el servicio se detiene y cancela su scope;
+                // si eso pasara antes del reconcile, la alarma pospuesta quedaría sin programar.
+                withContext(NonCancellable) {
+                    controller.onTimeout(id)
+                    reconciler.reconcile(Reason.DATA_CHANGED) // programa cuándo vuelve a sonar si se pospuso sola
+                }
             } catch (e: Exception) {
                 if (timerAlarm == null) timerAlarm = id // falló: el siguiente segundo lo reintenta
                 throw e

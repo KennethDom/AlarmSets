@@ -1,7 +1,10 @@
 package com.app.alarmsets.platform
 
+import android.app.AlarmManager
 import android.app.Notification
+import android.content.Context
 import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
 import com.app.alarmsets.engine.FakeStore
 import com.app.alarmsets.engine.MutableClock
 import com.app.alarmsets.engine.Timeouts
@@ -90,5 +93,7 @@ class RingingServiceTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(Timeouts.RING_LIMIT_MS + 2_000))
         idleUntil("se pospone sola") { store.sessions[1]?.state == RingState.SNOOZED }
         assertEquals(1, store.sessions[1]?.timeoutCount)
+        val alarms = shadowOf(ApplicationProvider.getApplicationContext<Context>().getSystemService(AlarmManager::class.java))
+        idleUntil("programa cuándo vuelve a sonar") { alarms.scheduledAlarms.isNotEmpty() }
     }
 }
