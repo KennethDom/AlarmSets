@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
@@ -199,14 +202,24 @@ private fun BottomBar(selected: String, onSelect: (String) -> Unit) {
 private fun RowScope.NavItem(icon: TabIcon, label: String, selected: Boolean, big: Boolean = false, onClick: () -> Unit) {
     val p = LocalPalette.current
     var taps by remember { mutableIntStateOf(0) }
+    val interaction = remember { MutableInteractionSource() }
     Column(
-        Modifier.weight(1f).pressScale().clip(RoundedCornerShape(16.dp)).selectable(selected, role = Role.Tab) { taps++; onClick() }.padding(top = 6.dp),
+        Modifier
+            .weight(1f)
+            .pressScale()
+            .clip(RoundedCornerShape(16.dp))
+            // En el botón grande el tinte va solo en el círculo verde: en toda la columna se veía un recuadro gris.
+            .selectable(selected, interaction, if (big) null else LocalIndication.current, role = Role.Tab) { taps++; onClick() }
+            .padding(top = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (big) {
             // Anillo del color de la barra alrededor del círculo, como en la maqueta.
             Box(Modifier.size(66.dp).background(p.card, CircleShape), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(54.dp).background(p.accent, CircleShape), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.size(54.dp).clip(CircleShape).background(p.accent).indication(interaction, LocalIndication.current),
+                    contentAlignment = Alignment.Center,
+                ) {
                     AnimatedTabIcon(icon, taps, p.onAccent, Modifier.size(24.dp))
                 }
             }

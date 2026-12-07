@@ -88,6 +88,12 @@ class OnboardingViewModel @Inject constructor(
     /** Permisos que faltan, uno por pantalla (el volumen no es un permiso). */
     fun missingPermissions(): List<HealthItem> = health.items().filter { !it.ok && it.key != "volume" }
 
+    /** Los permisos de [keys], en ese orden, con sus textos en el idioma de ahora. */
+    fun permissionItems(keys: List<String>): List<HealthItem> {
+        val all = health.items()
+        return keys.mapNotNull { key -> all.firstOrNull { it.key == key } }
+    }
+
     suspend fun finish() = settings.finishOnboarding()
 
     val permissionsOnly = settings.permissionsOnly
@@ -117,8 +123,11 @@ fun OnboardingScreen(onDone: () -> Unit, modifier: Modifier = Modifier, vm: Onbo
     var use by rememberSaveable { mutableIntStateOf(USE_SCHOOL) }
     var finishing by remember { mutableStateOf(false) }
     val language = currentLanguageTag()
-    // Se vuelven a leer al cambiar de idioma para que sus textos también cambien.
-    val permissions = remember(language) { vm.missingPermissions() }
+    // Qué permisos se piden se fija la primera vez: al girar, la pantalla se vuelve a crear y, si se recalculara, la
+    // lista saldría sin los ya dados, el paso apuntaría a otro permiso y hasta terminaría sin pedir el de batería.
+    val permissionKeys = rememberSaveable { ArrayList(vm.missingPermissions().map { it.key }) }
+    // Los textos sí se vuelven a leer al cambiar de idioma.
+    val permissions = remember(language, permissionKeys) { vm.permissionItems(permissionKeys) }
     val total = FIRST_PERMISSION_PAGE + permissions.size
     val scope = rememberCoroutineScope()
 

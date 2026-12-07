@@ -211,7 +211,8 @@ private fun BoxScope.Ringing(session: RingSession, alarm: Alarm, title: String, 
         Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
         if (session.snoozeCount < alarm.snoozeMax) {
             // Al tocarlo se pone en salvia un momento, para que se vea que sí se pospuso, y luego se pospone.
-            var snoozing by remember { mutableStateOf(false) }
+            // Con clave: si al posponer entra otra alarma de la cola, su botón empieza limpio y no pegado.
+            var snoozing by remember(alarm.id) { mutableStateOf(false) }
             LaunchedEffect(snoozing) {
                 if (snoozing) {
                     delay(SNOOZE_FLASH_MS)

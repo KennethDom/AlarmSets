@@ -132,13 +132,20 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
         times.map { t.copy(hour = it / 60, minute = it % 60, days = days, dismissGameId = game, difficulty = difficulty, snoozeMinutes = snoozeMinutes, snoozeMax = snoozeMax, background = background) }
     }.orEmpty()
 
-    fun finish() = scope.launch {
+    // Mientras se crea, otro toque no hace nada: con dos toques rápidos salían dos grupos iguales.
+    var creating by remember { mutableStateOf(false) }
+    fun guarded(block: suspend () -> Unit) {
+        if (creating) return
+        creating = true
+        scope.launch { try { block() } finally { creating = false } }
+    }
+    suspend fun finish() {
         if (vm.create(name.trim(), icon, alarms)) {
             name = ""
             onDone()
         } else capReached = true
     }
-    fun tryCreate() = scope.launch {
+    fun tryCreate() = guarded {
         val found = vm.conflicts(alarms)
         if (found.isEmpty()) finish() else conflicts = found
     }
@@ -198,7 +205,7 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
     PrimaryButton(
         if (tooMany) stringResource(R.string.create_group) else pluralStringResource(R.plurals.create_group_with, times.size, times.size),
         { tryCreate() },
-        enabled = name.isNotBlank() && !tooMany && template != null,
+        enabled = name.isNotBlank() && !tooMany && template != null && !creating,
     )
 
     when (dialog) {
@@ -210,7 +217,7 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
         "background" -> BackgroundDialog(background, { background = it }, { dialog = null })
     }
     conflicts?.let { list ->
-        ConflictsDialog(list.map { formatTime(it.hour, it.minute, is24) }, { conflicts = null; finish() }, { conflicts = null })
+        ConflictsDialog(list.map { formatTime(it.hour, it.minute, is24) }, { conflicts = null; guarded { finish() } }, { conflicts = null })
     }
     if (capReached) {
         AlertDialog(

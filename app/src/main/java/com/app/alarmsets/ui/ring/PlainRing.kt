@@ -83,7 +83,8 @@ internal fun PlainRinging(session: RingSession, alarm: Alarm, title: String, vm:
 @Composable
 private fun SnoozePill(alarm: Alarm, vm: RingViewModel) {
     val p = LocalPalette.current
-    var snoozing by remember { mutableStateOf(false) }
+    // Con clave: si al posponer entra otra alarma de la cola, su botón empieza limpio y no pegado.
+    var snoozing by remember(alarm.id) { mutableStateOf(false) }
     LaunchedEffect(snoozing) {
         if (snoozing) {
             delay(SNOOZE_FLASH_MS)

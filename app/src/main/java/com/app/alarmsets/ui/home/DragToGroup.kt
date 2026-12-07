@@ -1,19 +1,35 @@
 package com.app.alarmsets.ui.home
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -114,17 +130,38 @@ fun DragSlot(drag: DragToGroup, key: String, alarmId: Long?, onDrop: (Long, Stri
     Box(mod) { content() }
 }
 
-/** Nombre del grupo nuevo que sale al soltar una alarma sobre otra. */
+/** Nombre del grupo nuevo que sale al soltar una alarma sobre otra: ventana pequeña que aparece con un salto y el teclado ya abierto. */
 @Composable
 fun NewGroupDialog(onCreate: (String) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.new_group)) },
-        text = { NameInput(name, { name = it }, stringResource(R.string.group_name_hint), maxLength = 30, Modifier.fillMaxWidth()) },
-        confirmButton = {
-            TextButton(onClick = { onCreate(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.create_group)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+    val focusRequester = remember { FocusRequester() }
+    val scale = remember { Animatable(POP_FROM) }
+    LaunchedEffect(Unit) {
+        // Un cuadro de espera: la ventana del diálogo tiene que existir antes de pedir el foco, o no sale el teclado.
+        withFrameNanos { }
+        focusRequester.requestFocus()
+        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+    }
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            Modifier.width(POP_WIDTH).graphicsLayer { scaleX = scale.value; scaleY = scale.value },
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 8.dp)) {
+                Text(stringResource(R.string.new_group), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.titleLarge)
+                NameInput(
+                    name, { name = it }, stringResource(R.string.group_name_hint), maxLength = 30,
+                    Modifier.fillMaxWidth().padding(top = 14.dp, end = 8.dp), focusRequester = focusRequester,
+                )
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = { onCreate(name.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.create_group)) }
+                }
+            }
+        }
+    }
 }
+
+private const val POP_FROM = 0.85f
+private val POP_WIDTH = 272.dp

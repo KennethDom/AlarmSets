@@ -128,7 +128,8 @@ private fun ClockBox(title: String, modifier: Modifier) {
 private fun SnoozePicker(alarm: Alarm, vm: RingViewModel, modifier: Modifier) {
     var minutes by remember(alarm.id) { mutableIntStateOf(alarm.snoozeMinutes) }
     // Al tocarla se pone en salvia un momento, para que se vea que sí se pospuso, y luego se pospone.
-    var snoozing by remember { mutableStateOf(false) }
+    // Con clave: si al posponer entra otra alarma de la cola, su botón empieza limpio y no pegado.
+    var snoozing by remember(alarm.id) { mutableStateOf(false) }
     LaunchedEffect(snoozing) {
         if (snoozing) {
             delay(SNOOZE_FLASH_MS)

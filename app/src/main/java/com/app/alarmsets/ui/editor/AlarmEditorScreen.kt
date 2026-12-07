@@ -241,11 +241,18 @@ internal fun rememberSave(vm: AlarmEditorViewModel, groups: List<Group>, onSaved
     var conflicts by remember { mutableStateOf<List<Alarm>?>(null) }
     var capReached by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    fun finish() = scope.launch {
+    // Mientras se guarda, otro toque no hace nada: con dos toques rápidos se creaban dos alarmas iguales.
+    var saving by remember { mutableStateOf(false) }
+    fun guarded(block: suspend () -> Unit) {
+        if (saving) return
+        saving = true
+        scope.launch { try { block() } finally { saving = false } }
+    }
+    suspend fun finish() {
         val alarm = vm.draft.value
         if (!vm.save()) {
             capReached = true
-            return@launch
+            return
         }
         if (alarm != null && alarm.enabled && groups.firstOrNull { it.id == alarm.groupId }?.enabled != false) context.showNextRing(alarm)
         onSaved()
@@ -254,7 +261,7 @@ internal fun rememberSave(vm: AlarmEditorViewModel, groups: List<Group>, onSaved
     conflicts?.let { list ->
         val names = groups.associate { it.id to it.name }
         val noGroup = stringResource(R.string.no_group)
-        ConflictsDialog(list.map { "${formatTime(it.hour, it.minute, is24)} · ${it.groupId?.let(names::get) ?: noGroup}" }, { conflicts = null; finish() }, { conflicts = null })
+        ConflictsDialog(list.map { "${formatTime(it.hour, it.minute, is24)} · ${it.groupId?.let(names::get) ?: noGroup}" }, { conflicts = null; guarded { finish() } }, { conflicts = null })
     }
     if (capReached) {
         AlertDialog(
@@ -264,7 +271,7 @@ internal fun rememberSave(vm: AlarmEditorViewModel, groups: List<Group>, onSaved
         )
     }
     return {
-        scope.launch {
+        guarded {
             val found = vm.conflicts()
             if (found.isEmpty()) finish() else conflicts = found
         }
