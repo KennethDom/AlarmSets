@@ -73,7 +73,6 @@
     <string name="alarm_name">Name des Weckers</string>
     <string name="minigame">Minispiel</string>
     <string name="slide_to_dismiss">Zum Ausschalten wischen</string>
-    <string name="slide_hint">Zieh den Kreis bis ans Ende</string>
     <string name="math_step">Aufgabe %1$d von %2$d</string>
     <string name="try_again">versuch es noch mal</string>
     <string name="key_delete">Löschen</string>
@@ -118,6 +117,7 @@
     <string name="snooze_for">Minuten</string>
     <string name="snooze_times">Wie oft schlummern</string>
     <string name="snooze_summary">%1$d Min. · %2$d-mal</string>
+    <string name="snooze_times_n">%d-mal</string>
     <string name="tone_label">Ton</string>
     <string name="tone_default">Weckton des Telefons</string>
     <string name="vibrate">Vibrieren</string>
@@ -200,6 +200,7 @@
     <string name="design_sub">Du kannst ihn später in den Einstellungen ändern</string>
     <string name="design_classic">Klassisch</string>
     <string name="design_wide">Weit</string>
+    <string name="design_plain">Schlicht</string>
     <string name="ring_background">Hintergrund des Weckers</string>
     <string name="bg_dusk">Abend</string>
     <string name="bg_sage">Salbei</string>

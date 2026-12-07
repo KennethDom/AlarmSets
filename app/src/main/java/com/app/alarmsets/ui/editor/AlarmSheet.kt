@@ -75,10 +75,20 @@ fun AlarmSheet(alarmId: Long, onClose: () -> Unit, vm: AlarmEditorViewModel = hi
     val pickTone = rememberTonePicker { uri -> vm.edit { it.copy(ringtone = uri) } }
     val save = rememberSave(vm, groups) { onClose() }
     val wide = LocalDesign.current == Design.WIDE
+    val plain = LocalDesign.current == Design.PLAIN
 
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = if (wide) p.bg else p.card) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = if (wide || plain) p.bg else p.card) {
         // Mientras carga, o si aún tiene la alarma anterior, no se muestra nada
         val alarm = draft?.takeIf { it.id == alarmId } ?: return@ModalBottomSheet
+        if (plain) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                PlainAlarmEditor(
+                    vm, alarm, groups, stringResource(R.string.edit_alarm), save, onCancel = onClose,
+                    onDelete = { scope.launch { vm.delete(); onClose() } },
+                )
+            }
+            return@ModalBottomSheet
+        }
         if (wide) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
                 WideAlarmEditor(vm, alarm, groups, save, onCancel = onClose, onDelete = { scope.launch { vm.delete(); onClose() } })

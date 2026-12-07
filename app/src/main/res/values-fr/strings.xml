@@ -73,7 +73,6 @@
     <string name="alarm_name">Nom de l\'alarme</string>
     <string name="minigame">Mini-jeu</string>
     <string name="slide_to_dismiss">Glissez pour arrêter</string>
-    <string name="slide_hint">Faites glisser le cercle jusqu\'au bout</string>
     <string name="math_step">Calcul %1$d sur %2$d</string>
     <string name="try_again">réessayez</string>
     <string name="key_delete">Effacer</string>
@@ -118,6 +117,7 @@
     <string name="snooze_for">Minutes</string>
     <string name="snooze_times">Nombre de répétitions</string>
     <string name="snooze_summary">%1$d min · %2$d fois</string>
+    <string name="snooze_times_n">%d fois</string>
     <string name="tone_label">Sonnerie</string>
     <string name="tone_default">Sonnerie d\'alarme du téléphone</string>
     <string name="vibrate">Vibrer</string>
@@ -208,6 +208,7 @@
     <string name="design_sub">Vous pourrez le changer dans les réglages</string>
     <string name="design_classic">Classique</string>
     <string name="design_wide">Ample</string>
+    <string name="design_plain">Épuré</string>
     <string name="ring_background">Fond de l\'alarme</string>
     <string name="bg_dusk">Crépuscule</string>
     <string name="bg_sage">Sauge</string>

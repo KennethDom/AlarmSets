@@ -73,7 +73,6 @@
     <string name="alarm_name">Nome della sveglia</string>
     <string name="minigame">Minigioco</string>
     <string name="slide_to_dismiss">Scorri per spegnere</string>
-    <string name="slide_hint">Trascina il cerchio fino in fondo</string>
     <string name="math_step">Operazione %1$d di %2$d</string>
     <string name="try_again">riprova</string>
     <string name="key_delete">Cancella</string>
@@ -118,6 +117,7 @@
     <string name="snooze_for">Minuti</string>
     <string name="snooze_times">Quante volte si può posticipare</string>
     <string name="snooze_summary">%1$d min · %2$d volte</string>
+    <string name="snooze_times_n">%d volte</string>
     <string name="tone_label">Suoneria</string>
     <string name="tone_default">Suoneria sveglia del telefono</string>
     <string name="vibrate">Vibrazione</string>
@@ -208,6 +208,7 @@
     <string name="design_sub">Puoi cambiarlo dopo nelle impostazioni</string>
     <string name="design_classic">Classico</string>
     <string name="design_wide">Ampio</string>
+    <string name="design_plain">Essenziale</string>
     <string name="ring_background">Sfondo della sveglia</string>
     <string name="bg_dusk">Tramonto</string>
     <string name="bg_sage">Salvia</string>

@@ -53,7 +53,6 @@ object SlideGesture : DismissGame {
     override fun Content(difficulty: Difficulty, random: Random, onSolved: () -> Unit, onProgress: (Float) -> Unit) {
         val c = MaterialTheme.colorScheme
         Column {
-            Text(stringResource(R.string.slide_hint), Modifier.padding(bottom = 10.dp), color = c.onSurfaceVariant, fontSize = 13.sp)
             BoxWithConstraints(Modifier.fillMaxWidth().height(RAIL).background(c.surfaceContainerHighest, CircleShape)) {
                 val density = LocalDensity.current
                 val max = with(density) { (maxWidth - KNOB - INSET * 2).toPx() }

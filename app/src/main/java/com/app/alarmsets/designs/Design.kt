@@ -8,7 +8,9 @@ enum class Design(val id: String, val gestureGameId: String) {
     /** Tarjetas salvia: el diseño de siempre y el de respaldo. */
     CLASSIC("classic", "gesture_slide"),
     /** Mucho aire: título grande, grupo en píldora, alarmas en una sola tarjeta y fondo propio al sonar. */
-    WIDE("wide", "gesture_slide");
+    WIDE("wide", "gesture_slide"),
+    /** Lista sobre el fondo con líneas finas, grupos como secciones, editor con barra de cerrar y guardar, y al sonar solo la hora. */
+    PLAIN("plain", "gesture_slide");
 
     companion object {
         fun of(id: String?): Design = entries.firstOrNull { it.id == id } ?: CLASSIC

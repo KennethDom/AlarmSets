@@ -141,7 +141,7 @@ private fun App(start: String, openStatus: Boolean, onStatusOpened: () -> Unit) 
         containerColor = LocalPalette.current.bg,
         bottomBar = {
             if (route in listOf(HOME, ADD, SETTINGS)) {
-                if (LocalDesign.current == Design.WIDE) PillBar(route!!) { nav.goTab(it) } else BottomBar(route!!) { nav.goTab(it) }
+                if (LocalDesign.current != Design.CLASSIC) PillBar(route!!) { nav.goTab(it) } else BottomBar(route!!) { nav.goTab(it) }
             }
         },
     ) { padding ->

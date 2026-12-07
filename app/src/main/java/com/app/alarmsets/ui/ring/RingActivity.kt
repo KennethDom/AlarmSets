@@ -136,8 +136,8 @@ class RingActivity : ComponentActivity() {
         setContent {
             val theme by settings.theme.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
             val design by settings.design.collectAsStateWithLifecycle(initialValue = Design.CLASSIC)
-            // Los fondos de Amplio siempre son oscuros: el juego va encima con la paleta oscura.
-            AlarmSetsTheme(if (design == Design.WIDE) ThemeMode.DARK else theme, design) { RingScreen(onDone = ::finish) }
+            // Amplio y Liso suenan siempre en oscuro: los fondos de Amplio son oscuros y Liso es la hora sobre negro.
+            AlarmSetsTheme(if (design != Design.CLASSIC) ThemeMode.DARK else theme, design) { RingScreen(onDone = ::finish) }
         }
     }
 }
@@ -159,8 +159,11 @@ private fun RingScreen(onDone: () -> Unit, vm: RingViewModel = hiltViewModel()) 
             is RingUi.Active -> {
                 SideEffect { seenActive = true }
                 // La pantalla de emergencia es fija y mínima (regla del plan): sin fondo ni piezas del diseño.
-                if (LocalDesign.current == Design.WIDE && state.session.state != RingState.EMERGENCY_HOLD) {
+                val emergency = state.session.state == RingState.EMERGENCY_HOLD
+                if (LocalDesign.current == Design.WIDE && !emergency) {
                     WideRinging(state.session, state.alarm, state.title, vm)
+                } else if (LocalDesign.current == Design.PLAIN && !emergency) {
+                    PlainRinging(state.session, state.alarm, state.title, vm)
                 } else {
                     Box(Modifier.fillMaxSize().systemBarsPadding()) { Ringing(state.session, state.alarm, state.title, vm) }
                 }

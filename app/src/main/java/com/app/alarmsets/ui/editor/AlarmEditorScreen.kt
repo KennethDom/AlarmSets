@@ -143,6 +143,14 @@ fun AlarmForm(onDone: () -> Unit, vm: AlarmEditorViewModel = hiltViewModel()) {
         if (vm.isNew) vm.reset()
         onDone()
     }
+    if (LocalDesign.current == Design.PLAIN) {
+        PlainAlarmEditor(
+            vm, alarm, groups, stringResource(if (vm.isNew) R.string.new_alarm else R.string.edit_alarm), save = trySave,
+            onCancel = { scope.launch { if (vm.isNew) vm.reset(); onDone() } },
+            onDelete = if (vm.isNew) null else ({ scope.launch { vm.delete(); onDone() } }),
+        )
+        return
+    }
     if (LocalDesign.current == Design.WIDE) {
         WideAlarmEditor(
             vm, alarm, groups, trySave,
@@ -357,8 +365,8 @@ private fun GamePreview(id: String) {
     }
 }
 
-private val snoozeMinutes = listOf(5, 10, 15, 30)
-private val snoozeTimes = listOf(3, 5)
+internal val snoozeMinutes = listOf(5, 10, 15, 30)
+internal val snoozeTimes = listOf(3, 5)
 
 @Composable
 fun SnoozeDialog(minutes: Int, times: Int, onChange: (Int, Int) -> Unit, onDismiss: () -> Unit) {

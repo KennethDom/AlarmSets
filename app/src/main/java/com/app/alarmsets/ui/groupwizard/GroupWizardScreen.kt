@@ -15,6 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.focus.FocusRequester
+import com.app.alarmsets.ui.editor.PlainBlock
+import com.app.alarmsets.ui.editor.PlainDaysBlock
+import com.app.alarmsets.ui.editor.PlainLine
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -138,55 +143,56 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
         if (found.isEmpty()) finish() else conflicts = found
     }
 
-    SectionLabel(stringResource(R.string.group_name), top = true)
-    NameInput(name, { name = it }, stringResource(R.string.group_name_hint), maxLength = 30, Modifier.fillMaxWidth())
-
-    SectionLabel(stringResource(R.string.icon))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        LineIcons.groupIcons.entries.forEachIndexed { i, (key, vector) ->
-            val on = key == icon
-            val label = stringResource(R.string.icon_n, i + 1)
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .pressScale()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (on) p.accent else p.raised)
-                    .selectable(on, role = Role.RadioButton) { icon = key }
-                    .semantics { contentDescription = label },
-                contentAlignment = Alignment.Center,
-            ) { Icon(vector, null, tint = if (on) p.onAccent else p.text) }
-        }
-    }
-
-    SectionLabel(stringResource(R.string.times))
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        FieldBox(stringResource(R.string.from), formatTime(start / 60, start % 60, is24), { dialog = "from" }, Modifier.weight(1f))
-        FieldBox(stringResource(R.string.to), formatTime(end / 60, end % 60, is24), { dialog = "to" }, Modifier.weight(1f))
-        FieldBox(stringResource(R.string.every), "$interval min", { dialog = "every" }, Modifier.weight(1f))
-    }
-    Spacer(Modifier.height(12.dp))
-    if (tooMany) {
-        Text(stringResource(R.string.range_too_many, MAX_RANGE_ALARMS), color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-    } else {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            times.forEach { m ->
-                Text(
-                    formatTime(m / 60, m % 60, is24),
-                    Modifier.border(1.dp, p.divider, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
-                    fontSize = 13.sp,
+    val fromText = formatTime(start / 60, start % 60, is24)
+    val toText = formatTime(end / 60, end % 60, is24)
+    val gameText = gameSummary(game, difficulty)
+    val snoozeText = stringResource(R.string.snooze_summary, snoozeMinutes, snoozeMax)
+    if (LocalDesign.current == Design.PLAIN) {
+        // Liso: las mismas piezas que el editor de una alarma (bloques con líneas finas y días en círculos).
+        PlainBlock {
+            val nameFocus = remember { FocusRequester() }
+            PlainLine(stringResource(R.string.group_name), onClick = { nameFocus.requestFocus() }) {
+                NameInput(
+                    name, { name = it }, stringResource(R.string.group_name_hint), maxLength = 30, Modifier.width(190.dp),
+                    inline = true, focusRequester = nameFocus,
                 )
             }
+            IconPicker(icon, { icon = it }, Modifier.padding(vertical = 12.dp))
         }
+        PlainBlock(Modifier.padding(top = 16.dp)) {
+            PlainLine(stringResource(R.string.from), fromText, chevron = true, onClick = { dialog = "from" })
+            PlainLine(stringResource(R.string.to), toText, chevron = true, onClick = { dialog = "to" })
+            PlainLine(stringResource(R.string.every), "$interval min", chevron = true, last = true, onClick = { dialog = "every" })
+        }
+        RangePreview(times, tooMany, is24, Modifier.padding(top = 12.dp))
+        PlainDaysBlock(days, { days = it }, Modifier.padding(top = 16.dp))
+        PlainBlock(Modifier.padding(top = 16.dp)) {
+            PlainLine(stringResource(R.string.dismiss_with), gameText, chevron = true, onClick = { dialog = "game" })
+            PlainLine(stringResource(R.string.snooze_minutes), snoozeText, accent = true, last = true, onClick = { dialog = "snooze" })
+        }
+    } else {
+        SectionLabel(stringResource(R.string.group_name), top = true)
+        NameInput(name, { name = it }, stringResource(R.string.group_name_hint), maxLength = 30, Modifier.fillMaxWidth())
+
+        SectionLabel(stringResource(R.string.icon))
+        IconPicker(icon, { icon = it })
+
+        SectionLabel(stringResource(R.string.times))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FieldBox(stringResource(R.string.from), fromText, { dialog = "from" }, Modifier.weight(1f))
+            FieldBox(stringResource(R.string.to), toText, { dialog = "to" }, Modifier.weight(1f))
+            FieldBox(stringResource(R.string.every), "$interval min", { dialog = "every" }, Modifier.weight(1f))
+        }
+        RangePreview(times, tooMany, is24, Modifier.padding(top = 12.dp))
+
+        SectionLabel(stringResource(R.string.days))
+        DayCircles(days) { days = it }
+
+        SectionLabel(stringResource(R.string.options_for_all))
+        OptionRow(stringResource(R.string.dismiss_with), gameText, { dialog = "game" })
+        OptionRow(stringResource(R.string.snooze_minutes), snoozeText, { dialog = "snooze" })
+        if (LocalDesign.current == Design.WIDE) OptionRow(stringResource(R.string.ring_background), backgroundName(background), { dialog = "background" })
     }
-
-    SectionLabel(stringResource(R.string.days))
-    DayCircles(days) { days = it }
-
-    SectionLabel(stringResource(R.string.options_for_all))
-    OptionRow(stringResource(R.string.dismiss_with), gameSummary(game, difficulty), { dialog = "game" })
-    OptionRow(stringResource(R.string.snooze_minutes), stringResource(R.string.snooze_summary, snoozeMinutes, snoozeMax), { dialog = "snooze" })
-    if (LocalDesign.current == Design.WIDE) OptionRow(stringResource(R.string.ring_background), backgroundName(background), { dialog = "background" })
 
     Spacer(Modifier.height(18.dp))
     PrimaryButton(
@@ -212,5 +218,46 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
             text = { Text(stringResource(R.string.cap_reached)) },
             confirmButton = { TextButton(onClick = { capReached = false }) { Text(stringResource(R.string.ok)) } },
         )
+    }
+}
+
+/** Los íconos del grupo en cuadros: el elegido en salvia. */
+@Composable
+private fun IconPicker(icon: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LineIcons.groupIcons.entries.forEachIndexed { i, (key, vector) ->
+            val on = key == icon
+            val label = stringResource(R.string.icon_n, i + 1)
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .pressScale()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (on) p.accent else p.raised)
+                    .selectable(on, role = Role.RadioButton) { onPick(key) }
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center,
+            ) { Icon(vector, null, tint = if (on) p.onAccent else p.text) }
+        }
+    }
+}
+
+/** Las horas que tendrá el grupo, o el aviso si son demasiadas. */
+@Composable
+private fun RangePreview(times: List<Int>, tooMany: Boolean, is24: Boolean, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    if (tooMany) {
+        Text(stringResource(R.string.range_too_many, MAX_RANGE_ALARMS), modifier, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+        return
+    }
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        times.forEach { m ->
+            Text(
+                formatTime(m / 60, m % 60, is24),
+                Modifier.border(1.dp, p.divider, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
+                fontSize = 13.sp,
+            )
+        }
     }
 }

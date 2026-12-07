@@ -38,6 +38,7 @@ fun designName(design: Design) = stringResource(
     when (design) {
         Design.CLASSIC -> R.string.design_classic
         Design.WIDE -> R.string.design_wide
+        Design.PLAIN -> R.string.design_plain
     },
 )
 
@@ -95,6 +96,17 @@ private fun DrawScope.miniature(design: Design, p: Palette) {
             box(p.divider, 0.16f, 1.12f, 0.68f, 0.01f)
             box(p.sub, 0.16f, 1.19f, 0.4f, 0.08f)
             box(p.card, 0.25f, bottom - 0.2f, 0.5f, 0.12f, pill)
+        }
+        Design.PLAIN -> {
+            box(p.text, 0.36f, 0.14f, 0.28f, 0.06f)
+            box(p.text, 0.1f, 0.32f, 0.3f, 0.07f)
+            for (i in 0..3) {
+                val y = 0.48f + i * 0.24f
+                box(if (i < 2) p.text else p.sub, 0.1f, y, 0.42f, 0.1f)
+                box(if (i < 2) p.accent else p.raised, 0.68f, y + 0.01f, 0.2f, 0.08f, pill)
+                box(p.divider, 0.1f, y + 0.17f, 0.8f, 0.01f)
+            }
+            box(p.card, 0.1f, bottom - 0.2f, 0.8f, 0.12f, pill)
         }
     }
     drawRoundRect(p.outline, cornerRadius = CornerRadius(w * 0.12f), style = Stroke(w * 0.02f))

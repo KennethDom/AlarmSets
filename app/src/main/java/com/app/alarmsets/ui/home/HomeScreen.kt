@@ -189,15 +189,22 @@ fun HomeScreen(
     }
 
     val wide = LocalDesign.current == Design.WIDE
+    val plain = LocalDesign.current == Design.PLAIN
     Box(modifier.fillMaxSize()) {
         val data = home ?: return@Box
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
             // Amplio: las alarmas sin grupo van pegadas en una sola tarjeta; cada pieza pone su propio espacio.
-            verticalArrangement = Arrangement.spacedBy(if (wide) 0.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (wide || plain) 0.dp else 10.dp),
         ) {
-            item { if (wide) WideHero(data, now) else ScreenTitle(stringResource(R.string.alarms)) }
+            item {
+                when {
+                    wide -> WideHero(data, now)
+                    plain -> PlainTitle()
+                    else -> ScreenTitle(stringResource(R.string.alarms))
+                }
+            }
             val shown = problems.filter { it.key != "volume" || !volumeDismissed }
             if (shown.isNotEmpty()) item { ProblemsCard(shown, onStatus, vm::dismissVolumeWarning) }
             if (data.groups.isEmpty() && data.ungrouped.isEmpty()) item { EmptyHint() }
@@ -209,7 +216,16 @@ fun HomeScreen(
                         vm.setAlarmEnabled(id, on)
                         if (on && group.enabled) alarms.firstOrNull { it.id == id }?.let(context::showNextRing)
                     }
-                    if (wide) DragSlot(drag, key, alarmId = null, onDrop) {
+                    if (plain) DragSlot(drag, key, alarmId = null, onDrop) {
+                        // Liso: abierto de entrada, como Amplio; tocar el encabezado lo pliega.
+                        val open = expanded[key] != false
+                        PlainGroup(
+                            group, alarms, LineIcons.group(group.icon), now, data.snoozedUntil, open, onExpand = { expanded[key] = !open },
+                            onToggle = { onToggleGroup(group, it) },
+                            onAdd = { onNewAlarm(group.id) }, onEdit = { sheetFor = it }, onToggleAlarm = onToggleAlarm,
+                            onDelete = { deleting = group to alarms.size },
+                        )
+                    } else if (wide) DragSlot(drag, key, alarmId = null, onDrop) {
                         // Amplio: abierto de entrada, como el reloj del teléfono.
                         val open = expanded[key] != false
                         WideGroup(
@@ -229,6 +245,8 @@ fun HomeScreen(
                     }
                 }
             }
+            // Liso: si hay grupos, las sueltas van bajo su propio encabezado, como una sección más.
+            if (plain && data.groups.isNotEmpty() && data.ungrouped.isNotEmpty()) item { PlainSectionHeader(stringResource(R.string.no_group)) }
             // Sin grupo: cada alarma es su propia tarjeta (decisión del autor, 2026-12-03). Toda alarma se edita en la misma hoja
             itemsIndexed(data.ungrouped, key = { _, it -> "a${it.id}" }) { i, alarm ->
                 val onToggle: (Boolean) -> Unit = { on ->
@@ -242,7 +260,9 @@ fun HomeScreen(
                     Unit
                 }
                 DragSlot(drag, "a${alarm.id}", alarm.id, onDrop) {
-                    if (wide) {
+                    if (plain) {
+                        PlainAlarmRow(alarm, alarm.enabled, now, data.snoozedUntil, onClick = { sheetFor = alarm.id }, onToggle = onToggle, onSkip = onSkip)
+                    } else if (wide) {
                         WideUngroupedRow(
                             alarm, now, data.snoozedUntil, first = i == 0, last = i == data.ungrouped.lastIndex,
                             onClick = { sheetFor = alarm.id }, onToggle = onToggle, onSkip = onSkip,

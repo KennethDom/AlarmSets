@@ -15,21 +15,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.app.alarmsets.R
+import com.app.alarmsets.designs.Design
 import com.app.alarmsets.ui.common.ScreenTitle
 import com.app.alarmsets.ui.common.Segmented
 import com.app.alarmsets.ui.editor.AlarmEditorViewModel
 import com.app.alarmsets.ui.editor.AlarmForm
 import com.app.alarmsets.ui.groupwizard.GroupForm
+import com.app.alarmsets.ui.theme.LocalDesign
 
 /** Pestaña Agregar: una alarma o un grupo de alarmas. */
 @Composable
 fun AddScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val plain = LocalDesign.current == Design.PLAIN
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-        ScreenTitle(stringResource(if (tab == 0) R.string.new_alarm else R.string.new_group))
+        // Liso no lleva título: la alarma trae su propia barra de cerrar y guardar.
+        if (!plain) ScreenTitle(stringResource(if (tab == 0) R.string.new_alarm else R.string.new_group))
         Segmented(
             listOf(stringResource(R.string.one_alarm), stringResource(R.string.alarm_group)), tab, { tab = it },
-            Modifier.padding(bottom = 14.dp),
+            Modifier.padding(top = if (plain) 12.dp else 0.dp, bottom = 14.dp),
         )
         if (tab == 0) AlarmForm(onDone) else GroupForm(onDone)
     }
@@ -39,7 +43,10 @@ fun AddScreen(onDone: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun EditAlarmScreen(onDone: () -> Unit, modifier: Modifier = Modifier, vm: AlarmEditorViewModel = hiltViewModel()) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-        ScreenTitle(stringResource(if (vm.isNew) R.string.new_alarm else R.string.edit_alarm), onBack = onDone)
+        // Liso ya trae su barra con cerrar, título y guardar.
+        if (LocalDesign.current != Design.PLAIN) {
+            ScreenTitle(stringResource(if (vm.isNew) R.string.new_alarm else R.string.edit_alarm), onBack = onDone)
+        }
         AlarmForm(onDone, vm)
     }
 }

@@ -1,5 +1,7 @@
 package com.app.alarmsets.ui.common
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
@@ -45,7 +47,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val ROW = 80.dp
+/** Medidas de la rueda: grande (Amplio) o compacta con franja detrás de la fila elegida (Liso). */
+private class WheelStyle(val row: Dp, val number: TextUnit, val amPm: TextUnit, val width: Dp, val amPmWidth: Dp, val colon: Boolean)
+private val LARGE = WheelStyle(80.dp, 56.sp, 30.sp, 96.dp, 110.dp, colon = true)
+private val COMPACT = WheelStyle(40.dp, 24.sp, 22.sp, 64.dp, 72.dp, colon = false)
 // Las horas y los minutos dan vueltas: la lista es larga y empieza a la mitad.
 private const val LOOPS = 2_000
 
@@ -54,23 +59,44 @@ private const val LOOPS = 2_000
  * en la fila de en medio. Con TalkBack cada columna se ajusta como un deslizador (arriba/abajo).
  */
 @Composable
-fun WheelTimePicker(hour: Int, minute: Int, is24: Boolean, onChange: (hour: Int, minute: Int) -> Unit, modifier: Modifier = Modifier) {
+fun WheelTimePicker(
+    hour: Int, minute: Int, is24: Boolean, onChange: (hour: Int, minute: Int) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false,
+) {
     val pm = hour >= 12
     val amPm = DateFormatSymbols.getInstance(LocalConfiguration.current.locales[0]).amPmStrings
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+    val st = if (compact) COMPACT else LARGE
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    if (compact) Box(Modifier.fillMaxWidth().height(st.row).clip(RoundedCornerShape(10.dp)).background(LocalPalette.current.raised))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         if (is24) {
-            Wheel(24, hour, true, stringResource(R.string.wheel_hour), 96.dp, { "%02d".format(it) }) { onChange(it, minute) }
+            Wheel(24, hour, true, stringResource(R.string.wheel_hour), st, { "%02d".format(it) }) { onChange(it, minute) }
         } else {
             // Índice 0..11 = 12, 1, 2 … 11
-            Wheel(12, hour % 12, true, stringResource(R.string.wheel_hour), 96.dp, { if (it == 0) "12" else "$it" }) {
+            Wheel(12, hour % 12, true, stringResource(R.string.wheel_hour), st, { if (it == 0) "12" else "$it" }) {
                 onChange(it + if (pm) 12 else 0, minute)
             }
         }
-        Text(":", Modifier.width(28.dp), color = LocalPalette.current.text, fontSize = 52.sp, fontWeight = FontWeight.Medium)
-        Wheel(60, minute, true, stringResource(R.string.wheel_minute), 96.dp, { "%02d".format(it) }) { onChange(hour, it) }
+        if (st.colon) Text(":", Modifier.width(28.dp), color = LocalPalette.current.text, fontSize = 52.sp, fontWeight = FontWeight.Medium)
+        Wheel(60, minute, true, stringResource(R.string.wheel_minute), st, { "%02d".format(it) }) { onChange(hour, it) }
         if (!is24) {
-            Wheel(2, if (pm) 1 else 0, false, stringResource(R.string.wheel_am_pm), 110.dp, { amPm[it] }, small = true) {
+            Wheel(2, if (pm) 1 else 0, false, stringResource(R.string.wheel_am_pm), st, { amPm[it] }, small = true) {
                 onChange(hour % 12 + if (it == 1) 12 else 0, minute)
+            }
+        }
+    }
+    }
+}
+
+private val OPTIONS = WheelStyle(40.dp, 20.sp, 20.sp, 120.dp, 120.dp, colon = false)
+
+/** Ruedas compactas de opciones, lado a lado sobre una franja (Liso: minutos y veces de posponer). */
+@Composable
+fun OptionWheels(columns: List<Pair<String, List<String>>>, selected: List<Int>, onSelect: (column: Int, index: Int) -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(OPTIONS.row).clip(RoundedCornerShape(10.dp)).background(LocalPalette.current.raised))
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            columns.forEachIndexed { c, (label, options) ->
+                Wheel(options.size, selected[c].coerceAtLeast(0), false, label, OPTIONS, { options[it] }) { onSelect(c, it) }
             }
         }
     }
@@ -78,7 +104,7 @@ fun WheelTimePicker(hour: Int, minute: Int, is24: Boolean, onChange: (hour: Int,
 
 @Composable
 private fun Wheel(
-    count: Int, value: Int, loop: Boolean, label: String, width: Dp, text: (Int) -> String,
+    count: Int, value: Int, loop: Boolean, label: String, st: WheelStyle, text: (Int) -> String,
     small: Boolean = false, onSelect: (Int) -> Unit,
 ) {
     val p = LocalPalette.current
@@ -101,7 +127,7 @@ private fun Wheel(
     }
 
     Box(
-        Modifier.width(width).height(ROW * 3).clearAndSetSemantics {
+        Modifier.width(if (small) st.amPmWidth else st.width).height(st.row * 3).clearAndSetSemantics {
             contentDescription = label
             stateDescription = text(value)
             progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 0f..(count - 1).toFloat(), steps = (count - 2).coerceAtLeast(0))
@@ -111,16 +137,16 @@ private fun Wheel(
         LazyColumn(
             state = state,
             flingBehavior = rememberSnapFlingBehavior(state),
-            contentPadding = PaddingValues(vertical = ROW),
+            contentPadding = PaddingValues(vertical = st.row),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             items(if (loop) count * LOOPS else count) { i ->
                 val on = i == centered
-                Box(Modifier.height(ROW).fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(enabled = !on) { scrollTo(i % count) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.height(st.row).fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(enabled = !on) { scrollTo(i % count) }, contentAlignment = Alignment.Center) {
                     Text(
                         text(i % count),
                         color = if (on) p.text else p.muted.copy(alpha = 0.45f),
-                        fontSize = if (small) 30.sp else 56.sp,
+                        fontSize = if (small) st.amPm else st.number,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                     )
                 }

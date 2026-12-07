@@ -73,7 +73,6 @@
     <string name="alarm_name">Nome do alarme</string>
     <string name="minigame">Minijogo</string>
     <string name="slide_to_dismiss">Deslize para desligar</string>
-    <string name="slide_hint">Arraste o círculo até o fim</string>
     <string name="math_step">Conta %1$d de %2$d</string>
     <string name="try_again">tente de novo</string>
     <string name="key_delete">Apagar</string>
@@ -118,6 +117,7 @@
     <string name="snooze_for">Minutos</string>
     <string name="snooze_times">Vezes que pode adiar</string>
     <string name="snooze_summary">%1$d min · %2$d vezes</string>
+    <string name="snooze_times_n">%d vezes</string>
     <string name="tone_label">Toque</string>
     <string name="tone_default">Toque de alarme do celular</string>
     <string name="vibrate">Vibrar</string>
@@ -208,6 +208,7 @@
     <string name="design_sub">Você pode mudar depois em Ajustes</string>
     <string name="design_classic">Clássico</string>
     <string name="design_wide">Amplo</string>
+    <string name="design_plain">Liso</string>
     <string name="ring_background">Fundo do alarme</string>
     <string name="bg_dusk">Entardecer</string>
     <string name="bg_sage">Sálvia</string>

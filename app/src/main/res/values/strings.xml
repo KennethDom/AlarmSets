@@ -80,7 +80,6 @@
     <string name="alarm_name">Alarm name</string>
     <string name="minigame">Minigame</string>
     <string name="slide_to_dismiss">Slide to turn off</string>
-    <string name="slide_hint">Drag the circle all the way</string>
     <string name="math_step">Problem %1$d of %2$d</string>
     <string name="try_again">try again</string>
     <string name="key_delete">Delete</string>
@@ -125,6 +124,7 @@
     <string name="snooze_for">Minutes</string>
     <string name="snooze_times">Times it can be snoozed</string>
     <string name="snooze_summary">%1$d min · %2$d times</string>
+    <string name="snooze_times_n">%d times</string>
     <string name="tone_label">Tone</string>
     <string name="tone_default">Phone\'s alarm tone</string>
     <string name="vibrate">Vibrate</string>
@@ -207,6 +207,7 @@
     <string name="design_sub">You can change it later in Settings</string>
     <string name="design_classic">Classic</string>
     <string name="design_wide">Wide</string>
+    <string name="design_plain">Plain</string>
     <string name="ring_background">Alarm background</string>
     <string name="bg_dusk">Dusk</string>
     <string name="bg_sage">Sage</string>
