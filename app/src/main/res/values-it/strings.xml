@@ -244,4 +244,5 @@
         <item quantity="many">%1$d volte</item>
         <item quantity="other">%1$d volte</item>
     </plurals>
+    <string name="edit_group">Modifica gruppo</string>
 </resources>

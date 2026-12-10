@@ -235,7 +235,7 @@ fun GroupForm(onDone: () -> Unit, vm: GroupWizardViewModel = hiltViewModel()) {
 
 /** Los íconos del grupo en cuadros: el elegido en salvia. */
 @Composable
-private fun IconPicker(icon: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun IconPicker(icon: String, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LineIcons.groupIcons.entries.forEachIndexed { i, (key, vector) ->

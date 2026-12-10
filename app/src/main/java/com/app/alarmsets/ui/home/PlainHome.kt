@@ -1,7 +1,10 @@
 package com.app.alarmsets.ui.home
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import com.app.alarmsets.ui.common.SmallPill
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,11 +62,11 @@ internal fun PlainTitle() {
 @Composable
 internal fun PlainSectionHeader(
     title: String, icon: ImageVector? = null, on: Boolean = true, onToggle: ((Boolean) -> Unit)? = null,
-    expanded: Boolean = true, summary: String? = null, onExpand: (() -> Unit)? = null,
+    expanded: Boolean = true, summary: String? = null, onExpand: (() -> Unit)? = null, onLongPress: (() -> Unit)? = null,
 ) {
     val p = LocalPalette.current
     Column(Modifier.padding(top = 22.dp)) {
-        val tap = if (onExpand != null) Modifier.pressScale().clip(RoundedCornerShape(14.dp)).clickable(onClick = onExpand) else Modifier
+        val tap = if (onExpand != null) Modifier.pressScale().clip(RoundedCornerShape(14.dp)).combinedClickable(onClick = onExpand, onLongClick = onLongPress) else Modifier
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(tap), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
                 Icon(icon, null, Modifier.size(24.dp), tint = if (on) p.text else p.sub)
@@ -88,28 +91,30 @@ internal fun PlainGroup(
     group: Group, alarms: List<Alarm>, icon: ImageVector, now: ZonedDateTime, snoozed: Map<Long, Long>,
     expanded: Boolean, onExpand: () -> Unit, onToggle: (Boolean) -> Unit,
     onAdd: () -> Unit, onEdit: (Long) -> Unit, onToggleAlarm: (Long, Boolean) -> Unit, onDelete: () -> Unit,
+    onOptions: () -> Unit,
 ) {
     val p = LocalPalette.current
     Column(Modifier.animateContentSize()) {
         PlainSectionHeader(
             group.name, icon, group.enabled, onToggle, expanded,
-            stringResource(R.string.group_active, alarms.count { it.enabled }, alarms.size), onExpand,
+            stringResource(R.string.group_active, alarms.count { it.enabled }, alarms.size), onExpand, onOptions,
         )
         if (!expanded) return@Column
         alarms.forEach { a ->
             PlainAlarmRow(a, a.enabled && group.enabled, now, snoozed, onClick = { onEdit(a.id) }, onToggle = { onToggleAlarm(a.id, it) })
         }
-        Row {
-            TextButton(onClick = onDelete, Modifier.pressScale()) { Text(stringResource(R.string.delete_group), color = MaterialTheme.colorScheme.error) }
+        Row(Modifier.padding(vertical = 10.dp)) {
+            SmallPill(stringResource(R.string.delete_group), MaterialTheme.colorScheme.error, onDelete)
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onAdd, Modifier.pressScale()) { Text(stringResource(R.string.add_alarm), color = p.accent) }
+            SmallPill(stringResource(R.string.add_alarm), p.accent, onAdd)
         }
     }
 }
 
 /**
  * Diseño Liso: la hora grande, debajo el nombre y los días; a la derecha el interruptor.
- * Si no va a sonar, todo va gris. [onSkip] pone "Descartar" arriba del interruptor cuando se puede.
+ * Si no va a sonar, todo va gris. [onSkip] pone "Descartar" a la altura de los días cuando se puede;
+ * con [onSkip] la línea de los días guarda su alto aunque no esté, así la fila no cambia de tamaño.
  */
 @Composable
 internal fun PlainAlarmRow(
@@ -127,22 +132,20 @@ internal fun PlainAlarmRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    buildAnnotatedString {
-                        append(time)
-                        if (amPm != null) withStyle(SpanStyle(fontSize = 20.sp)) { append(" $amPm") }
-                    },
-                    color = color, fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-1).sp,
-                )
-                Text(listOf(alarm.label, days).filter { it.isNotEmpty() }.joinToString(", "), color = color, fontSize = 14.sp, maxLines = 1)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                if (onSkip != null && canSkip(alarm, now, next)) {
-                    TextButton(onClick = onSkip, Modifier.pressScale(), colors = ButtonDefaults.textButtonColors(contentColor = p.accent)) {
-                        Text(stringResource(R.string.skip), fontSize = 14.sp)
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        buildAnnotatedString {
+                            append(time)
+                            if (amPm != null) withStyle(SpanStyle(fontSize = 20.sp)) { append(" $amPm") }
+                        },
+                        Modifier.weight(1f), color = color, fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-1).sp,
+                    )
+                    Switch(checked = alarm.enabled, onCheckedChange = onToggle, colors = paletteSwitch())
                 }
-                Switch(checked = alarm.enabled, onCheckedChange = onToggle, colors = paletteSwitch())
+                Row(Modifier.heightIn(min = if (onSkip != null) 36.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(listOf(alarm.label, days).filter { it.isNotEmpty() }.joinToString(", "), Modifier.weight(1f), color = color, fontSize = 14.sp, maxLines = 1)
+                    if (onSkip != null && canSkip(alarm, now, next)) SmallPill(stringResource(R.string.skip), p.accent, onSkip, container = Color.Transparent)
+                }
             }
         }
         HorizontalDivider(color = p.divider)

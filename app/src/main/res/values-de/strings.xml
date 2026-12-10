@@ -232,4 +232,5 @@
         <item quantity="one">%1$d-mal</item>
         <item quantity="other">%1$d-mal</item>
     </plurals>
+    <string name="edit_group">Gruppe bearbeiten</string>
 </resources>

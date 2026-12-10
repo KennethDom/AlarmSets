@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -252,6 +253,25 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
             .padding(13.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = if (enabled) p.onAccent else p.muted, style = MaterialTheme.typography.titleMedium, fontSize = 15.sp) }
+}
+
+/**
+ * Botón chico con fondo (Descartar, Agregar alarma, Borrar grupo): se ve sobre cualquier tarjeta
+ * y, al tocarlo, se encoge y se tiñe, porque en la app no hay ondas de Material.
+ */
+@Composable
+fun SmallPill(text: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier, container: Color = LocalPalette.current.raised) {
+    Text(
+        text,
+        modifier
+            .pressScale()
+            .clip(RoundedCornerShape(50))
+            .background(container)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 36.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        color = color, fontSize = 14.sp,
+    )
 }
 
 /** Lista de opciones con círculos de selección; elegir una cierra el diálogo. */

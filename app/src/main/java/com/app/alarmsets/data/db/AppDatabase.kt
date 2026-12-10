@@ -35,6 +35,7 @@ interface GroupDao {
     @Query("SELECT * FROM groups ORDER BY createdAt") fun observeAll(): Flow<List<GroupEntity>>
     @Insert suspend fun insert(group: GroupEntity): Long
     @Query("UPDATE groups SET enabled = :enabled WHERE id = :id") suspend fun setEnabled(id: Long, enabled: Boolean)
+    @Query("UPDATE groups SET name = :name, icon = :icon WHERE id = :id") suspend fun rename(id: Long, name: String, icon: String)
     @Query("DELETE FROM groups WHERE id = :id") suspend fun delete(id: Long)
 }
 

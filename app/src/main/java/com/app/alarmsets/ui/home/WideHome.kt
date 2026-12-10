@@ -1,10 +1,13 @@
 package com.app.alarmsets.ui.home
 
+import androidx.compose.ui.graphics.Color
 import android.text.format.DateFormat
 import com.app.alarmsets.ui.theme.pressScale
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import com.app.alarmsets.ui.common.SmallPill
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,12 +87,13 @@ internal fun WideHero(data: HomeData, now: ZonedDateTime) {
 internal fun WideGroup(
     group: Group, alarms: List<Alarm>, icon: ImageVector, expanded: Boolean, onExpand: () -> Unit, onToggle: (Boolean) -> Unit,
     onAdd: () -> Unit, onEdit: (Long) -> Unit, onToggleAlarm: (Long, Boolean) -> Unit, onDelete: () -> Unit,
+    onOptions: () -> Unit,
 ) {
     val p = LocalPalette.current
     val on = group.enabled
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).animateContentSize()) {
         Row(
-            Modifier.fillMaxWidth().pressScale().clip(CircleShape).background(p.card).clickable(onClick = onExpand).padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().pressScale().clip(CircleShape).background(p.card).combinedClickable(onClick = onExpand, onLongClick = onOptions).padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(42.dp).background(if (on) p.accent else p.raised, CircleShape), contentAlignment = Alignment.Center) {
@@ -109,10 +113,10 @@ internal fun WideGroup(
                     WideAlarmRow(a, willRing = a.enabled && on, detail = daysOrOnce(a), onClick = { onEdit(a.id) }, onToggle = { onToggleAlarm(a.id, it) })
                 }
                 if (alarms.isNotEmpty()) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = p.divider)
-                Row(Modifier.padding(horizontal = 8.dp)) {
-                    TextButton(onClick = onDelete) { Text(stringResource(R.string.delete_group), color = MaterialTheme.colorScheme.error) }
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    SmallPill(stringResource(R.string.delete_group), MaterialTheme.colorScheme.error, onDelete)
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onAdd) { Text(stringResource(R.string.add_alarm), color = p.accent) }
+                    SmallPill(stringResource(R.string.add_alarm), p.accent, onAdd)
                 }
             }
         }
@@ -133,20 +137,19 @@ internal fun WideUngroupedRow(
         if (!first) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = p.divider)
         val detail = if (alarm.days != 0) null else onceText(next, now)
         WideAlarmRow(alarm, willRing = alarm.enabled, detail = detail, onClick = onClick, onToggle = onToggle) {
-            if (canSkip(alarm, now, next)) {
-                TextButton(onClick = onSkip, colors = ButtonDefaults.textButtonColors(contentColor = p.accent)) {
-                    Text(stringResource(R.string.skip), fontSize = 14.sp)
-                }
-            }
+            if (canSkip(alarm, now, next)) SmallPill(stringResource(R.string.skip), p.accent, onSkip, container = Color.Transparent)
         }
     }
 }
 
-/** Una alarma de Amplio: nombre chico, la hora grande y abajo los días (los que suena, más claros). [detail] reemplaza los días. */
+/**
+ * Una alarma de Amplio: nombre chico, la hora grande y abajo los días (los que suena, más claros). [detail] reemplaza los días.
+ * [extra] ("Descartar") va a la altura de los días; con él, esa línea guarda su alto aunque no esté, así la fila no cambia de tamaño.
+ */
 @Composable
 private fun WideAlarmRow(
     alarm: Alarm, willRing: Boolean, detail: String?, onClick: () -> Unit, onToggle: (Boolean) -> Unit,
-    extra: @Composable () -> Unit = {},
+    extra: (@Composable () -> Unit)? = null,
 ) {
     val p = LocalPalette.current
     val (time, amPm) = timeParts(alarm.hour, alarm.minute, is24Hour())
@@ -154,21 +157,23 @@ private fun WideAlarmRow(
         Modifier.fillMaxWidth().heightIn(min = 88.dp).pressScale().clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).alpha(if (willRing) 1f else 0.45f)) {
-            if (alarm.label.isNotEmpty()) Text(alarm.label, color = p.sub, fontSize = 13.sp)
-            Text(
-                buildAnnotatedString {
-                    append(time)
-                    if (amPm != null) withStyle(SpanStyle(fontSize = 16.sp, color = p.sub)) { append(" $amPm") }
-                },
-                fontSize = 44.sp, lineHeight = 48.sp,
-            )
-            if (detail != null) Text(detail, color = p.sub, fontSize = 13.sp) else DayLetters(alarm.days)
-        }
-        // "Descartar" va arriba del interruptor, como en Clásico.
-        Column(horizontalAlignment = Alignment.End) {
-            extra()
-            Switch(checked = alarm.enabled, onCheckedChange = onToggle, colors = paletteSwitch())
+        Column(Modifier.weight(1f)) {
+            val faded = Modifier.alpha(if (willRing) 1f else 0.45f)
+            if (alarm.label.isNotEmpty()) Text(alarm.label, faded, color = p.sub, fontSize = 13.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    buildAnnotatedString {
+                        append(time)
+                        if (amPm != null) withStyle(SpanStyle(fontSize = 16.sp, color = p.sub)) { append(" $amPm") }
+                    },
+                    faded.weight(1f), fontSize = 44.sp, lineHeight = 48.sp,
+                )
+                Switch(checked = alarm.enabled, onCheckedChange = onToggle, colors = paletteSwitch())
+            }
+            Row(Modifier.heightIn(min = if (extra != null) 36.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(faded.weight(1f)) { if (detail != null) Text(detail, color = p.sub, fontSize = 13.sp) else DayLetters(alarm.days) }
+                extra?.invoke()
+            }
         }
     }
 }

@@ -128,6 +128,19 @@ class AlarmRepository @Inject constructor(
     private suspend fun setGroup(alarmIds: List<Long>, groupId: Long) =
         alarmIds.forEach { id -> db.alarms().get(id)?.let { db.alarms().upsert(it.copy(groupId = groupId)) } }
 
+    suspend fun groupAlarms(groupId: Long) = db.alarms().all().map { it.toModel() }.filter { it.groupId == groupId }
+
+    /** Opciones de grupo: nombre e ícono, y en todas sus alarmas lo que cambió de [from] a [to] ([applyGroupEdit]). */
+    suspend fun updateGroup(id: Long, name: String, icon: String, from: Alarm, to: Alarm) = change {
+        db.withTransaction {
+            db.groups().rename(id, name, icon)
+            groupAlarms(id).forEach { a ->
+                val edited = applyGroupEdit(a, from, to)
+                if (edited != a) db.alarms().upsert(edited.toEntity())
+            }
+        }
+    }
+
     /** Al encender un grupo devuelve las alarmas de otros grupos que chocan con las suyas (el grupo se enciende igual). */
     suspend fun setGroupEnabled(id: Long, enabled: Boolean): List<Alarm> {
         change { db.groups().setEnabled(id, enabled) }

@@ -1,5 +1,14 @@
 package com.app.alarmsets.ui.home
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import java.time.Duration
 import com.app.alarmsets.ui.theme.pressScale
 import androidx.compose.material3.ButtonDefaults
@@ -12,6 +21,9 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import com.app.alarmsets.ui.common.SmallPill
+import com.app.alarmsets.ui.groupwizard.GroupSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -140,6 +152,8 @@ fun HomeScreen(
     var deleting by remember { mutableStateOf<Pair<Group, Int>?>(null) }
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     var sheetFor by remember { mutableStateOf<Long?>(null) }
+    // Grupo abierto con pulsación larga: sus opciones para todas sus alarmas.
+    var groupSheetFor by remember { mutableStateOf<Long?>(null) }
     val drag = remember { DragToGroup() }
     var grouping by remember { mutableStateOf<List<Long>?>(null) }
     // La línea "Siguiente: …" y la hora en salvia se recalculan cada minuto y al volver a la app.
@@ -223,7 +237,7 @@ fun HomeScreen(
                             group, alarms, LineIcons.group(group.icon), now, data.snoozedUntil, open, onExpand = { expanded[key] = !open },
                             onToggle = { onToggleGroup(group, it) },
                             onAdd = { onNewAlarm(group.id) }, onEdit = { sheetFor = it }, onToggleAlarm = onToggleAlarm,
-                            onDelete = { deleting = group to alarms.size },
+                            onDelete = { deleting = group to alarms.size }, onOptions = { groupSheetFor = group.id },
                         )
                     } else if (wide) DragSlot(drag, key, alarmId = null, onDrop) {
                         // Amplio: abierto de entrada, como el reloj del teléfono.
@@ -231,7 +245,7 @@ fun HomeScreen(
                         WideGroup(
                             group, alarms, LineIcons.group(group.icon), open, onExpand = { expanded[key] = !open },
                             onToggle = { onToggleGroup(group, it) }, onAdd = { onNewAlarm(group.id) }, onEdit = { sheetFor = it },
-                            onToggleAlarm = onToggleAlarm, onDelete = { deleting = group to alarms.size },
+                            onToggleAlarm = onToggleAlarm, onDelete = { deleting = group to alarms.size }, onOptions = { groupSheetFor = group.id },
                         )
                     } else DragSlot(drag, key, alarmId = null, onDrop) {
                         GroupCard(
@@ -241,6 +255,7 @@ fun HomeScreen(
                             onAdd = { onNewAlarm(group.id) }, onEdit = { sheetFor = it },
                             onToggleAlarm = onToggleAlarm,
                             onDelete = { deleting = group to alarms.size },
+                            onOptions = { groupSheetFor = group.id },
                         )
                     }
                 }
@@ -290,6 +305,9 @@ fun HomeScreen(
     }
 
     sheetFor?.let { AlarmSheet(it, onClose = { sheetFor = null }) }
+    groupSheetFor?.let { id ->
+        GroupSheet(id, onClose = { groupSheetFor = null })
+    }
 
     grouping?.let { ids ->
         NewGroupDialog(onCreate = { name -> vm.groupTogether(name, ids); grouping = null }, onDismiss = { grouping = null })
@@ -309,6 +327,7 @@ private fun GroupCard(
     icon: ImageVector, name: String, alarms: List<Alarm>, group: Group?, now: ZonedDateTime, snoozed: Map<Long, Long>,
     expanded: Boolean, onExpand: () -> Unit, onToggle: ((Boolean) -> Unit)?,
     onAdd: () -> Unit, onEdit: (Long) -> Unit, onToggleAlarm: (Long, Boolean) -> Unit, onDelete: (() -> Unit)?,
+    onOptions: () -> Unit,
 ) {
     val is24 = is24Hour()
     val off = group?.enabled == false
@@ -330,13 +349,22 @@ private fun GroupCard(
         LocalContentColor provides if (sage) base.onAccent else LocalContentColor.current,
     ) {
         val p = LocalPalette.current
+        // Se hunde mientras se presiona la tarjeta misma; una alarma de adentro se queda con el toque y el grupo no salta.
+        val press = remember { MutableInteractionSource() }
+        val pressed by press.collectIsPressedAsState()
+        val pop by animateFloatAsState(
+            if (pressed) 0.95f else 1f,
+            if (pressed) tween(90) else spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+            label = "groupPress",
+        )
         Column(
             Modifier
                 .fillMaxWidth()
-                .pressScale()
+                .graphicsLayer { scaleX = pop; scaleY = pop }
                 .clip(RoundedCornerShape(18.dp))
                 .background(p.card)
-                .clickable(onClick = onExpand)
+                // Sin pressScale: también reacciona al tocar una alarma de adentro y saltaba todo el grupo.
+                .combinedClickable(press, LocalIndication.current, onClick = onExpand, onLongClick = onOptions)
                 .padding(14.dp)
                 .animateContentSize(),
         ) {
@@ -388,10 +416,10 @@ private fun GroupCard(
             if (expanded) {
                 Column(Modifier.padding(top = 8.dp)) {
                     alarms.forEach { a -> AlarmLine(a, groupOff = off, onClick = { onEdit(a.id) }, onToggle = { onToggleAlarm(a.id, it) }) }
-                    Row {
-                        if (onDelete != null) TextButton(onClick = onDelete) { Text(stringResource(R.string.delete_group), color = if (sage) p.text else MaterialTheme.colorScheme.error) }
+                    Row(Modifier.padding(top = 8.dp)) {
+                        if (onDelete != null) SmallPill(stringResource(R.string.delete_group), if (sage) p.text else MaterialTheme.colorScheme.error, onDelete)
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = onAdd) { Text(stringResource(R.string.add_alarm), color = p.accent) }
+                        SmallPill(stringResource(R.string.add_alarm), p.accent, onAdd)
                     }
                 }
             }
@@ -427,11 +455,7 @@ private fun AlarmCard(
         // "Descartar" va a la altura de los días; la fila guarda su alto aunque no esté, así la tarjeta no cambia de tamaño.
         Row(Modifier.heightIn(min = ButtonDefaults.MinHeight), verticalAlignment = Alignment.CenterVertically) {
             Text(listOfNotNull(days, alarm.label.ifEmpty { null }).joinToString("  "), Modifier.weight(1f), color = sub, fontSize = 13.sp)
-            if (canSkip) {
-                TextButton(onClick = onSkip, colors = ButtonDefaults.textButtonColors(contentColor = fg)) {
-                    Text(stringResource(R.string.skip), fontSize = 14.sp)
-                }
-            }
+            if (canSkip) SmallPill(stringResource(R.string.skip), fg, onSkip, container = Color.Transparent)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
