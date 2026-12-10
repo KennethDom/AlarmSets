@@ -7,28 +7,28 @@ from PIL import Image, ImageDraw
 RES = sys.argv[1]          # app/src/main/res
 PLAY = sys.argv[2]         # output path of the 512 px Play icon
 SCALE = 0.088              # 1024-px units -> dp; content corner reaches ~33 dp from center
-BG, SAGE, MID, DARK, DEEP, AMBER = "#1C1C1E", "#A6C49F", "#7A9E72", "#466B41", "#2F4A2B", "#E9A961"
+BG, TOGGLE, SAGE, MID, DARK, DEEP, AMBER = "#F7F5F1", "#1C1C1E", "#A6C49F", "#7A9E72", "#466B41", "#2F4A2B", "#E9A961"
 
 CLOCK = (512, 403)
 shapes = [  # (kind, color, params)
-    ("ring", SAGE, (*CLOCK, 134, 24)),
-    ("rrect", SAGE, (502, 232, 522, 262, 0)), ("rrect", SAGE, (486, 218, 538, 238, 8)),
-    ("line", SAGE, (440, 522, 410, 553, 22)), ("line", SAGE, (584, 522, 614, 553, 22)),
-    ("line", SAGE, (*CLOCK, 450, 367, 18)), ("line", SAGE, (*CLOCK, 578, 337, 18)),
+    ("ring", DARK, (*CLOCK, 134, 24)),
+    ("rrect", DARK, (502, 232, 522, 262, 0)), ("rrect", DARK, (486, 218, 538, 238, 8)),
+    ("line", DARK, (440, 522, 410, 553, 22)), ("line", DARK, (584, 522, 614, 553, 22)),
+    ("line", DARK, (*CLOCK, 450, 367, 18)), ("line", DARK, (*CLOCK, 578, 337, 18)),
     ("disc", AMBER, (*CLOCK, 20)),
 ]
 for cx in (415, 609):  # bells: half discs facing away from the clock center
     d = math.atan2(282 - CLOCK[1], cx - CLOCK[0])
-    shapes += [("bell", SAGE, (cx, 282, 50, d)),
-               ("disc", SAGE, (cx + 58 * math.cos(d), 282 + 58 * math.sin(d), 11))]
-cards = [(557, SAGE, MID, "on"), (646, MID, DARK, "off"), (734, DARK, DEEP, "empty")]
+    shapes += [("bell", DARK, (cx, 282, 50, d)),
+               ("disc", DARK, (cx + 58 * math.cos(d), 282 + 58 * math.sin(d), 11))]
+cards = [(557, DEEP, DARK, "on"), (646, DARK, MID, "off"), (734, MID, SAGE, "empty")]  # darkest next to the clock
 for y, fill, bar, toggle in cards:
     cy = y + 36
     shapes += [("rrect", fill, (273, y, 750, y + 72, 18)), ("rrect", bar, (303, cy - 12, 525, cy + 12, 12))]
     if toggle == "empty":
-        shapes.append(("rstroke", BG, (641, cy - 18, 721, cy + 18, 18, 6)))
+        shapes.append(("rstroke", TOGGLE, (641, cy - 18, 721, cy + 18, 18, 6)))
     else:
-        shapes.append(("rrect", BG, (638, cy - 21, 724, cy + 21, 21)))
+        shapes.append(("rrect", TOGGLE, (638, cy - 21, 724, cy + 21, 21)))
         shapes.append(("disc", AMBER if toggle == "on" else SAGE, (703 if toggle == "on" else 659, cy, 14)))
 
 
