@@ -62,6 +62,8 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 private val CARD = RoundedCornerShape(28.dp)
+private val CARD_TOP = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+private val CARD_BOTTOM = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
 
 /** Diseño Amplio: arriba, con mucho aire, cuánto falta para la próxima alarma y cuándo es. */
 @Composable
@@ -93,7 +95,8 @@ internal fun WideGroup(
     val on = group.enabled
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).animateContentSize()) {
         Row(
-            Modifier.fillMaxWidth().pressScale().clip(CircleShape).background(p.card).combinedClickable(onClick = onExpand, onLongClick = onOptions).padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+            // Abierto, la píldora y sus alarmas forman un solo bloque: arriba redondo, abajo la tarjeta.
+            Modifier.fillMaxWidth().pressScale().clip(if (expanded) CARD_TOP else CircleShape).background(p.card).combinedClickable(onClick = onExpand, onLongClick = onOptions).padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(42.dp).background(if (on) p.accent else p.raised, CircleShape), contentAlignment = Alignment.Center) {
@@ -107,7 +110,8 @@ internal fun WideGroup(
             Switch(checked = on, onCheckedChange = onToggle, colors = paletteSwitch())
         }
         if (expanded) {
-            Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(CARD).background(p.card)) {
+            Column(Modifier.fillMaxWidth().clip(CARD_BOTTOM).background(p.card)) {
+                HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = p.divider)
                 alarms.forEachIndexed { i, a ->
                     if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = p.divider)
                     WideAlarmRow(a, willRing = a.enabled && on, detail = daysOrOnce(a), onClick = { onEdit(a.id) }, onToggle = { onToggleAlarm(a.id, it) })
