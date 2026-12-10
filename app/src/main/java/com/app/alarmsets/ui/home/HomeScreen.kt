@@ -424,7 +424,15 @@ private fun AlarmCard(
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
-        Text(listOfNotNull(days, alarm.label.ifEmpty { null }).joinToString("  "), color = sub, fontSize = 13.sp)
+        // "Descartar" va a la altura de los días; la fila guarda su alto aunque no esté, así la tarjeta no cambia de tamaño.
+        Row(Modifier.heightIn(min = ButtonDefaults.MinHeight), verticalAlignment = Alignment.CenterVertically) {
+            Text(listOfNotNull(days, alarm.label.ifEmpty { null }).joinToString("  "), Modifier.weight(1f), color = sub, fontSize = 13.sp)
+            if (canSkip) {
+                TextButton(onClick = onSkip, colors = ButtonDefaults.textButtonColors(contentColor = fg)) {
+                    Text(stringResource(R.string.skip), fontSize = 14.sp)
+                }
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 buildAnnotatedString {
@@ -435,17 +443,10 @@ private fun AlarmCard(
                 color = fg,
                 fontSize = 40.sp,
             )
-            Column(horizontalAlignment = Alignment.End) {
-                if (canSkip) {
-                    TextButton(onClick = onSkip, colors = ButtonDefaults.textButtonColors(contentColor = fg)) {
-                        Text(stringResource(R.string.skip), fontSize = 14.sp)
-                    }
-                }
-                Switch(
-                    checked = on, onCheckedChange = onToggle,
-                    colors = SwitchDefaults.colors(checkedTrackColor = p.sageSwitchOn, checkedThumbColor = p.accent, checkedBorderColor = p.sageSwitchOn),
-                )
-            }
+            Switch(
+                checked = on, onCheckedChange = onToggle,
+                colors = SwitchDefaults.colors(checkedTrackColor = p.sageSwitchOn, checkedThumbColor = p.accent, checkedBorderColor = p.sageSwitchOn),
+            )
         }
     }
 }
