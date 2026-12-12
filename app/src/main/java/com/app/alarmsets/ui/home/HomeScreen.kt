@@ -223,6 +223,13 @@ fun HomeScreen(
             if (shown.isNotEmpty()) item { ProblemsCard(shown, onStatus, vm::dismissVolumeWarning) }
             if (data.groups.isEmpty() && data.ungrouped.isEmpty()) item { EmptyHint() }
 
+            val skip: (Alarm) -> Unit = { alarm ->
+                vm.skipNext(alarm.id)
+                // El aviso dice cuándo vuelve a sonar, ya sin la descartada (pospuesta: la hora normal).
+                if (alarm.id in data.snoozedUntil) context.showNextRing(alarm)
+                else nextTrigger(alarm, ZonedDateTime.now())?.let { context.showNextRing(alarm.copy(skipUntil = it.toEpochMilli())) }
+            }
+            val skipById: (Long) -> Unit = { id -> data.groups.firstNotNullOfOrNull { g -> g.alarms.firstOrNull { it.id == id } }?.let(skip) }
             for ((group, alarms) in data.groups) {
                 val key = "g${group.id}"
                 item(key = key) {
@@ -236,7 +243,7 @@ fun HomeScreen(
                         PlainGroup(
                             group, alarms, LineIcons.group(group.icon), now, data.snoozedUntil, open, onExpand = { expanded[key] = !open },
                             onToggle = { onToggleGroup(group, it) },
-                            onAdd = { onNewAlarm(group.id) }, onEdit = { sheetFor = it }, onToggleAlarm = onToggleAlarm,
+                            onAdd = { onNewAlarm(group.id) }, onEdit = { sheetFor = it }, onToggleAlarm = onToggleAlarm, onSkip = skipById,
                             onDelete = { deleting = group to alarms.size }, onOptions = { groupSheetFor = group.id },
                         )
                     } else if (wide) DragSlot(drag, key, alarmId = null, onDrop) {
@@ -245,7 +252,8 @@ fun HomeScreen(
                         WideGroup(
                             group, alarms, LineIcons.group(group.icon), open, onExpand = { expanded[key] = !open },
                             onToggle = { onToggleGroup(group, it) }, onAdd = { onNewAlarm(group.id) }, onEdit = { sheetFor = it },
-                            onToggleAlarm = onToggleAlarm, onDelete = { deleting = group to alarms.size }, onOptions = { groupSheetFor = group.id },
+                            onToggleAlarm = onToggleAlarm, onSkip = skipById, onDelete = { deleting = group to alarms.size }, onOptions = { groupSheetFor = group.id },
+                            now = now, snoozed = data.snoozedUntil,
                         )
                     } else DragSlot(drag, key, alarmId = null, onDrop) {
                         GroupCard(
@@ -253,7 +261,7 @@ fun HomeScreen(
                             expanded = expanded[key] == true, onExpand = { expanded[key] = expanded[key] != true },
                             onToggle = { onToggleGroup(group, it) },
                             onAdd = { onNewAlarm(group.id) }, onEdit = { sheetFor = it },
-                            onToggleAlarm = onToggleAlarm,
+                            onToggleAlarm = onToggleAlarm, onSkip = skipById,
                             onDelete = { deleting = group to alarms.size },
                             onOptions = { groupSheetFor = group.id },
                         )
@@ -268,13 +276,7 @@ fun HomeScreen(
                     vm.setAlarmEnabled(alarm.id, on)
                     if (on) context.showNextRing(alarm)
                 }
-                val onSkip = {
-                    vm.skipNext(alarm.id)
-                    // El aviso dice cuándo vuelve a sonar, ya sin la descartada (pospuesta: la hora normal).
-                    if (alarm.id in data.snoozedUntil) context.showNextRing(alarm)
-                    else nextTrigger(alarm, ZonedDateTime.now())?.let { context.showNextRing(alarm.copy(skipUntil = it.toEpochMilli())) }
-                    Unit
-                }
+                val onSkip = { skip(alarm) }
                 DragSlot(drag, "a${alarm.id}", alarm.id, onDrop) {
                     if (plain) {
                         PlainAlarmRow(alarm, alarm.enabled, now, data.snoozedUntil, onClick = { sheetFor = alarm.id }, onToggle = onToggle, onSkip = onSkip)
@@ -326,7 +328,7 @@ fun HomeScreen(
 private fun GroupCard(
     icon: ImageVector, name: String, alarms: List<Alarm>, group: Group?, now: ZonedDateTime, snoozed: Map<Long, Long>,
     expanded: Boolean, onExpand: () -> Unit, onToggle: ((Boolean) -> Unit)?,
-    onAdd: () -> Unit, onEdit: (Long) -> Unit, onToggleAlarm: (Long, Boolean) -> Unit, onDelete: (() -> Unit)?,
+    onAdd: () -> Unit, onEdit: (Long) -> Unit, onToggleAlarm: (Long, Boolean) -> Unit, onSkip: (Long) -> Unit, onDelete: (() -> Unit)?,
     onOptions: () -> Unit,
 ) {
     val is24 = is24Hour()
@@ -415,7 +417,10 @@ private fun GroupCard(
             }
             if (expanded) {
                 Column(Modifier.padding(top = 8.dp)) {
-                    alarms.forEach { a -> AlarmLine(a, groupOff = off, onClick = { onEdit(a.id) }, onToggle = { onToggleAlarm(a.id, it) }) }
+                    alarms.forEach { a ->
+                        val canSkip = !off && canSkip(a, now, if (a.enabled) nextRing(a, now, snoozed) else null)
+                        AlarmLine(a, groupOff = off, onClick = { onEdit(a.id) }, onToggle = { onToggleAlarm(a.id, it) }, onSkip = { onSkip(a.id) }.takeIf { canSkip })
+                    }
                     Row(Modifier.padding(top = 8.dp)) {
                         if (onDelete != null) SmallPill(stringResource(R.string.delete_group), if (sage) p.text else MaterialTheme.colorScheme.error, onDelete)
                         Spacer(Modifier.weight(1f))
@@ -512,22 +517,24 @@ private fun nextLine(at: Instant, now: ZonedDateTime, is24: Boolean): String {
 }
 
 @Composable
-private fun AlarmLine(alarm: Alarm, groupOff: Boolean, onClick: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun AlarmLine(alarm: Alarm, groupOff: Boolean, onClick: () -> Unit, onToggle: (Boolean) -> Unit, onSkip: (() -> Unit)?) {
     val p = LocalPalette.current
     val willRing = alarm.enabled && !groupOff
     Column {
         HorizontalDivider(color = p.divider)
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).pressScale().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).alpha(if (willRing) 1f else 0.5f)) {
-                Text(formatTime(alarm.hour, alarm.minute, is24Hour()), fontSize = 22.sp)
+        // Como las alarmas sin grupo: días y "Descartar" arriba, hora e interruptor abajo; la línea de arriba guarda su alto aunque no haya "Descartar"
+        Column(Modifier.fillMaxWidth().pressScale().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 4.dp)) {
+            val faded = Modifier.alpha(if (willRing) 1f else 0.5f)
+            Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
                 val detail = listOfNotNull(daysSummary(alarm.days), alarm.label.ifEmpty { null }).joinToString("  ")
-                Text(detail, color = p.sub, fontSize = 12.sp)
-                if (groupOff && alarm.enabled) Text(stringResource(R.string.group_off), color = p.muted, fontSize = 12.sp)
+                Text(detail, faded.weight(1f), color = p.sub, fontSize = 12.sp)
+                if (onSkip != null) SmallPill(stringResource(R.string.skip), p.accent, onSkip, container = Color.Transparent)
             }
-            Switch(checked = alarm.enabled, onCheckedChange = onToggle, colors = paletteSwitch())
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(formatTime(alarm.hour, alarm.minute, is24Hour()), faded.weight(1f), fontSize = 22.sp)
+                Switch(checked = alarm.enabled, onCheckedChange = onToggle, colors = paletteSwitch())
+            }
+            if (groupOff && alarm.enabled) Text(stringResource(R.string.group_off), color = p.muted, fontSize = 12.sp)
         }
     }
 }

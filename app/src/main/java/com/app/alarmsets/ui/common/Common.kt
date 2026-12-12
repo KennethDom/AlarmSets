@@ -310,6 +310,11 @@ fun TimePickerDialog(minuteOfDay: Int, onPick: (Int) -> Unit, onDismiss: () -> U
         periodSelectorSelectedContentColor = p.onAccent,
         periodSelectorUnselectedContentColor = p.sub,
         periodSelectorBorderColor = p.outline,
+        // La hora o los minutos que se están eligiendo, también en salvia
+        timeSelectorSelectedContainerColor = p.accent,
+        timeSelectorSelectedContentColor = p.onAccent,
+        timeSelectorUnselectedContainerColor = p.raised,
+        timeSelectorUnselectedContentColor = p.text,
     )
     AlertDialog(
         onDismissRequest = onDismiss,

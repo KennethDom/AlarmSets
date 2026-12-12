@@ -88,8 +88,8 @@ internal fun WideHero(data: HomeData, now: ZonedDateTime) {
 @Composable
 internal fun WideGroup(
     group: Group, alarms: List<Alarm>, icon: ImageVector, expanded: Boolean, onExpand: () -> Unit, onToggle: (Boolean) -> Unit,
-    onAdd: () -> Unit, onEdit: (Long) -> Unit, onToggleAlarm: (Long, Boolean) -> Unit, onDelete: () -> Unit,
-    onOptions: () -> Unit,
+    onAdd: () -> Unit, onEdit: (Long) -> Unit, onToggleAlarm: (Long, Boolean) -> Unit, onSkip: (Long) -> Unit, onDelete: () -> Unit,
+    onOptions: () -> Unit, now: ZonedDateTime, snoozed: Map<Long, Long>,
 ) {
     val p = LocalPalette.current
     val on = group.enabled
@@ -114,7 +114,11 @@ internal fun WideGroup(
                 HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = p.divider)
                 alarms.forEachIndexed { i, a ->
                     if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = p.divider)
-                    WideAlarmRow(a, willRing = a.enabled && on, detail = daysOrOnce(a), onClick = { onEdit(a.id) }, onToggle = { onToggleAlarm(a.id, it) })
+                    WideAlarmRow(a, willRing = a.enabled && on, detail = daysOrOnce(a), onClick = { onEdit(a.id) }, onToggle = { onToggleAlarm(a.id, it) }) {
+                        if (on && canSkip(a, now, if (a.enabled) nextRing(a, now, snoozed) else null)) {
+                            SmallPill(stringResource(R.string.skip), p.accent, { onSkip(a.id) }, container = Color.Transparent)
+                        }
+                    }
                 }
                 if (alarms.isNotEmpty()) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = p.divider)
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {

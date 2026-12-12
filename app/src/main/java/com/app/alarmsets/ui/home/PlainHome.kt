@@ -90,7 +90,7 @@ internal fun PlainSectionHeader(
 internal fun PlainGroup(
     group: Group, alarms: List<Alarm>, icon: ImageVector, now: ZonedDateTime, snoozed: Map<Long, Long>,
     expanded: Boolean, onExpand: () -> Unit, onToggle: (Boolean) -> Unit,
-    onAdd: () -> Unit, onEdit: (Long) -> Unit, onToggleAlarm: (Long, Boolean) -> Unit, onDelete: () -> Unit,
+    onAdd: () -> Unit, onEdit: (Long) -> Unit, onToggleAlarm: (Long, Boolean) -> Unit, onSkip: (Long) -> Unit, onDelete: () -> Unit,
     onOptions: () -> Unit,
 ) {
     val p = LocalPalette.current
@@ -101,7 +101,7 @@ internal fun PlainGroup(
         )
         if (!expanded) return@Column
         alarms.forEach { a ->
-            PlainAlarmRow(a, a.enabled && group.enabled, now, snoozed, onClick = { onEdit(a.id) }, onToggle = { onToggleAlarm(a.id, it) })
+            PlainAlarmRow(a, a.enabled && group.enabled, now, snoozed, onClick = { onEdit(a.id) }, onToggle = { onToggleAlarm(a.id, it) }, onSkip = { onSkip(a.id) })
         }
         Row(Modifier.padding(vertical = 10.dp)) {
             SmallPill(stringResource(R.string.delete_group), MaterialTheme.colorScheme.error, onDelete)
@@ -144,7 +144,7 @@ internal fun PlainAlarmRow(
                 }
                 Row(Modifier.heightIn(min = if (onSkip != null) 36.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(listOf(alarm.label, days).filter { it.isNotEmpty() }.joinToString(", "), Modifier.weight(1f), color = color, fontSize = 14.sp, maxLines = 1)
-                    if (onSkip != null && canSkip(alarm, now, next)) SmallPill(stringResource(R.string.skip), p.accent, onSkip, container = Color.Transparent)
+                    if (onSkip != null && willRing && canSkip(alarm, now, next)) SmallPill(stringResource(R.string.skip), p.accent, onSkip, container = Color.Transparent)
                 }
             }
         }
